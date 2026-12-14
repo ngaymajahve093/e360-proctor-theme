@@ -1160,5 +1160,6 @@ html.e360x-on.e360x-bighdr:not(#e360x) .main-sidebar { padding-top: var(--x-bigh
 html.e360x-on:not(#e360x) .main-header .logo { display: flex !important; align-items: center; justify-content: center; }
 html.e360x-on:not(#e360x) .main-header .logo .logo-lg { display: flex !important; justify-content: center !important; width: 100%; margin: 0 auto !important; padding: 0 !important; }
 html.e360x-on:not(#e360x) .main-header .logo-img { height: 48px !important; width: auto !important; max-width: 200px !important; }
-#e360x-tools { display: flex; justify-content: center; padding: 10px 12px; list-style: none; }
+html.e360x-on:not(#e360x) .sidebar-menu > li#e360x-tools { display: flex !important; align-items: center; justify-content: space-between; gap: 8px; padding-right: 12px !important; }
+html.e360x-on:not(#e360x) .sidebar-menu > li#e360x-tools > a { flex: 1; min-width: 0; }
 #e360x-tools .logo-lang-switch { margin: 0 !important; }

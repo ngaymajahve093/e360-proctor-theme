@@ -1823,13 +1823,12 @@
     setupCheckinInfo();
     nsScopeCa();
     setupDefaults();
-    // Nút ngôn ngữ + màu sắc chuyển xuống cột trái, ngay trên Đăng xuất
+    // Nút ngôn ngữ + màu sắc chuyển xuống cột trái, cùng hàng với Đăng xuất
     (function () {
       var sw = document.querySelector('.main-header .logo-lang-switch');
       var lo = document.querySelector('.sidebar-menu a[href*="Logout"]');
       if (!sw || !lo || document.getElementById('e360x-tools')) return;
-      var li = document.createElement('li'); li.id = 'e360x-tools'; li.appendChild(sw);
-      lo.parentElement.parentNode.insertBefore(li, lo.parentElement);
+      var li = lo.parentElement; li.id = 'e360x-tools'; li.appendChild(sw);   // cùng hàng với Đăng xuất
     })();
     setupScrollBottom();
     setupAvatarView();
