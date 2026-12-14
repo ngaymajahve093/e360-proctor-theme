@@ -944,19 +944,35 @@ html:not(.e360x-on) #e360x-pick-btn { display: none !important; }
 #e360x-pick .pk-hist, #e360x-pick .pk-opts { display: none; }
 @media (max-width: 760px) { #e360x-pick .pk-body { flex-direction: column; } #e360x-pick .pk-left { flex: none; } #e360x-pick .pk-box { overflow: auto; } }
 
-/* Nhận xét nộp bài: ô Khen (xanh) / Chê (đỏ) + gợi ý riêng */
+/* Nhận xét nộp bài: 2 cột Khen (xanh) / Chê (đỏ), mỗi ý 1 dòng kèm số điểm */
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) { min-width: 420px; }
 html.e360x-on:not(#e360x) #checkInTable textarea.e360x-pn-orig { display: none !important; }
 html:not(.e360x-on) .e360x-pn, html:not(.e360x-on) .e360x-pnc { display: none !important; }
 .e360x-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; align-items: start; }
 .e360x-pn-col { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) .e360x-pn textarea {
-  display: block; width: 100%; height: 44px; min-height: 40px; resize: vertical; margin: 0 !important;
-  font-size: 12.5px !important; line-height: 1.45; padding: 6px 10px !important; border-radius: 10px !important; border: 1.5px solid; background: #fff; }
-html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-pos { border-color: #34c759 !important; }
-html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-neg { border-color: #ff3b30 !important; }
-html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-pos:focus { box-shadow: 0 0 0 3px rgba(52,199,89,.22) !important; outline: 0; }
-html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-neg:focus { box-shadow: 0 0 0 3px rgba(255,59,48,.2) !important; outline: 0; }
+.e360x-pn-hd { font: 700 11px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.e360x-pn-col[data-k=pos] .e360x-pn-hd { color: #1a6b35; }
+.e360x-pn-col[data-k=neg] .e360x-pn-hd { color: #a1150c; }
+.e360x-pn-list { border: 1.5px solid; border-radius: 10px; background: #fff; padding: 3px; display: flex; flex-direction: column; gap: 2px; }
+.e360x-pn-col[data-k=pos] .e360x-pn-list { border-color: #34c759; }
+.e360x-pn-col[data-k=neg] .e360x-pn-list { border-color: #ff3b30; }
+.e360x-pn-col[data-k=pos] .e360x-pn-list:focus-within { box-shadow: 0 0 0 3px rgba(52,199,89,.22); }
+.e360x-pn-col[data-k=neg] .e360x-pn-list:focus-within { box-shadow: 0 0 0 3px rgba(255,59,48,.2); }
+.e360x-pn-row { display: flex; align-items: flex-start; gap: 4px; border-radius: 7px; padding: 1px; }
+.e360x-pn-row:focus-within { background: #f5f5f8; }
+html.e360x-on:not(#e360x) #checkInTable .e360x-pn input.e360x-pt {
+  flex: none; width: 42px !important; height: 24px !important; min-width: 0 !important; margin: 0 !important; padding: 0 2px 0 6px !important;
+  border: 1px solid #e0e0e6 !important; border-radius: 6px !important; background: #fafafc !important; font: 700 12px/1 -apple-system, "Segoe UI", system-ui, sans-serif !important; text-align: center; }
+.e360x-pn-col[data-k=pos] input.e360x-pt { color: #1a6b35 !important; }
+.e360x-pn-col[data-k=neg] input.e360x-pt { color: #a1150c !important; }
+html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-tx {
+  flex: 1; display: block; width: auto !important; min-width: 0 !important; height: 24px; min-height: 24px !important; resize: none; overflow: hidden;
+  margin: 0 !important; padding: 3px 4px !important; border: 0 !important; border-radius: 6px !important; background: transparent !important; box-shadow: none !important;
+  font: 12.5px/18px -apple-system, "Segoe UI", system-ui, sans-serif !important; color: #1d1d1f; }
+.e360x-pn .e360x-rm { flex: none; border: 0; background: transparent; color: #aeaeb2; width: 22px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 15px; line-height: 1; padding: 0; }
+.e360x-pn .e360x-rm:hover { background: #ffe3e0; color: #a1150c; }
+.e360x-pn-row:last-child .e360x-rm { visibility: hidden; }
+.e360x-pn-row:last-child:not(:focus-within) input.e360x-pt { opacity: .45; }
 .e360x-sug { display: flex; flex-wrap: wrap; gap: 4px; margin: 1px 0 4px; }
 .e360x-sug:empty { display: none; }
 .e360x-sg { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid #d9d9e0; background: #f5f5f8; color: #3a3a3c;
@@ -986,23 +1002,14 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(8) .e360x-ts
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] span[id^="saveCheck"] { display: none !important; }
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"] { background: #1d9d4a !important; border-color: #1d9d4a !important; color: #fff !important; }
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"]::after { content: " Đã lưu"; }
-/* Ẩn/hiện cột Môn thi, AF/CC, Ghi chú, Ghi chú điểm danh */
-html.e360x-on:not(#e360x) #checkInTable thead th .e360x-colck { display: block; margin: 0 auto 4px; width: 15px; height: 15px; cursor: pointer; accent-color: var(--x-accent, #1d9d4a); }
-html:not(.e360x-on) #checkInTable .e360x-colck { display: none; }
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5) .e360x-coltx,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 > tbody > tr > td:nth-child(5) > *,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6) .e360x-coltx,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6) > *,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7) .e360x-coltx,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7) > *,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9) .e360x-coltx,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) > * { display: none !important; }
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 > tbody > tr > td:nth-child(5),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) {
-  width: 24px !important; min-width: 0 !important; max-width: 24px !important; padding-left: 2px !important; padding-right: 2px !important; font-size: 0 !important; color: transparent !important; }
+/* Ẩn/hiện cột Môn thi, AF/CC, Ghi chú, Ghi chú điểm danh (ô tick cạnh "Bạn đang ở mục") */
+.e360x-colbar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-left: 16px; vertical-align: middle; font-size: 12.5px; }
+.e360x-colbar b { font-weight: 600; color: var(--x-muted, #6e6e73); }
+.e360x-colck { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 2px 10px 2px 8px; border: 1px solid #e0e0e6; border-radius: 999px; background: #fff; font-weight: 500; color: #3a3a3c; cursor: pointer; user-select: none; }
+.e360x-colck:has(input:checked) { border-color: var(--x-accent, #1d9d4a); background: color-mix(in srgb, var(--x-accent, #1d9d4a) 9%, #fff); color: #1d1d1f; }
+.e360x-colck input { margin: 0; width: 14px; height: 14px; cursor: pointer; accent-color: var(--x-accent, #1d9d4a); }
+html:not(.e360x-on) .e360x-colbar { display: none; }
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5), html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 > tbody > tr > td:nth-child(5),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6), html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7), html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9), html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) { display: none !important; }

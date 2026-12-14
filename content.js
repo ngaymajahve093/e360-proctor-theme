@@ -651,26 +651,28 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
-  // Ô tick trên tiêu đề cột Môn thi, AF/CC, Ghi chú, Ghi chú điểm danh để ẩn/hiện cột (nhớ lựa chọn)
+  // Ô tick ẩn/hiện cột, đặt cạnh dòng "Bạn đang ở mục: ..." (nhớ lựa chọn). Cột bị ẩn mất hẳn để nhường chỗ.
   function setupColToggles() {
     var t = document.getElementById('checkInTable'); if (!t) return;
+    var host = document.querySelector('#checkInTable_wrapper .datatable-menu-title, .dataTables_wrapper .datatable-menu-title');
+    if (!host || host.querySelector('.e360x-colbar')) return;
     var ths = t.querySelectorAll('thead th');
+    var bar = document.createElement('span'); bar.className = 'e360x-colbar';
+    var cap = document.createElement('b'); cap.textContent = 'Hiện cột:'; bar.appendChild(cap);
     [4, 5, 6, 8].forEach(function (i) {
-      var th = ths[i]; if (!th || th.querySelector('.e360x-colck')) return;
-      var key = 'e360x-hidecol-' + i;
-      var hidden = localStorage.getItem(key) === '1';
-      var lab = document.createElement('span'); lab.className = 'e360x-coltx';
-      while (th.firstChild) lab.appendChild(th.firstChild);
-      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'e360x-colck';
-      cb.checked = !hidden; cb.title = 'Ẩn/hiện cột ' + lab.textContent.trim();
-      cb.addEventListener('click', function (e) { e.stopPropagation(); });   // không kích sắp xếp cột
+      var th = ths[i]; if (!th) return;
+      var key = 'e360x-hidecol-' + i, hidden = localStorage.getItem(key) === '1';
+      var lab = document.createElement('label'); lab.className = 'e360x-colck';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !hidden;
+      lab.appendChild(cb); lab.appendChild(document.createTextNode(th.textContent.trim()));
       cb.addEventListener('change', function () {
         try { localStorage.setItem(key, cb.checked ? '0' : '1'); } catch (x) {}
         t.classList.toggle('e360x-hc' + (i + 1), !cb.checked);
       });
-      th.appendChild(cb); th.appendChild(lab);
+      bar.appendChild(lab);
       t.classList.toggle('e360x-hc' + (i + 1), hidden);
     });
+    host.appendChild(bar);
   }
 
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
@@ -685,123 +687,154 @@
     }
   }
 
-  // ===== Nhận xét nộp bài: 2 ô Khen (+) / Chê (-) ghép vào ô gốc của trang, kèm gợi ý riêng cho từng ô =====
-  // Ô gốc (ẩn) giữ nội dung gửi lên: mỗi dòng khen bắt đầu "+ ", mỗi dòng chê bắt đầu "- ". Nút Lưu của trang vẫn đọc ô gốc.
+  // ===== Nhận xét nộp bài: 2 cột Khen / Chê, mỗi ý 1 dòng kèm số điểm (mặc định 1), gợi ý riêng cho từng cột =====
+  // Ô gốc (ẩn) giữ nội dung gửi lên, mỗi dòng: "+ ý" (1 điểm) hoặc "+2 ý" (2 điểm); chê là "- ý" / "-0.5 ý".
+  // Nút Lưu của trang vẫn đọc ô gốc.
   var nsTimer = 0, NS_KEYS = { pos: 'e360x-out-pos', neg: 'e360x-out-neg' };
   function nsSchedule() { clearTimeout(nsTimer); nsTimer = setTimeout(nsRefresh, 200); }
+  function nsNum(s) {
+    var n = parseFloat(String(s == null ? '' : s).replace(',', '.'));
+    return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 1;
+  }
+  function nsFmt(n) { return String(Math.round(n * 100) / 100); }
   function nsLines(t) {
-    return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); })
-      .filter(function (l) { return l.length >= 1 && l.length <= 200; });
+    return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); }).filter(Boolean);
   }
   function nsParse(v) {
     var r = { pos: [], neg: [] };
     nsLines(v).forEach(function (l) {
       l = l.replace(/^['‘’`"]+\s*/, '');   // bỏ dấu nháy thừa đầu dòng (vd "'+ ...")
-      if (/^[-–−]/.test(l)) r.neg.push(l.replace(/^[-–−]\s*/, ''));
-      else r.pos.push(l.replace(/^\+\s*/, ''));
+      var m = l.match(/^([+\-–−])(\d+(?:[.,]\d+)?)?\s*(.*)$/);
+      var k = 'pos', p = 1, t = l;
+      if (m) { k = m[1] === '+' ? 'pos' : 'neg'; p = m[2] ? nsNum(m[2]) : 1; t = m[3].trim(); }
+      if (t) r[k].push({ t: t, p: p });
     });
-    r.pos = r.pos.filter(Boolean); r.neg = r.neg.filter(Boolean);
     return r;
   }
+  function nsClean(s) { return String(s).replace(/^['‘’`"]+\s*/, '').replace(/^[-–−+]\d*(?:[.,]\d+)?\s*/, '').trim(); }
   function nsStored(k) {
     var a = []; try { a = JSON.parse(localStorage.getItem(NS_KEYS[k]) || '[]'); } catch (e) {}
-    var out = [];
-    a.forEach(function (l) {
-      l = String(l).replace(/^['‘’`"]+\s*/, '').replace(/^[-–−+]\s*/, '').trim();
-      if (l && out.indexOf(l) < 0) out.push(l);
+    var out = [], seen = {};
+    a.forEach(function (x) {
+      var it = typeof x === 'string' ? { t: nsClean(x), p: 1 } : { t: nsClean(x && x.t || ''), p: nsNum(x && x.p) };
+      if (it.t && !seen[it.t]) { seen[it.t] = 1; out.push(it); }
     });
     return out;
   }
   function nsSave(k, a) { try { localStorage.setItem(NS_KEYS[k], JSON.stringify(a.slice(0, 40))); } catch (e) {} }
-  function nsRemember(k, lines) {
-    lines = lines.filter(function (l) { return l.length >= 1; });
-    if (!lines.length) return;
-    nsSave(k, lines.concat(nsStored(k).filter(function (l) { return lines.indexOf(l) < 0; })));
+  function nsRemember(k, items) {
+    items = items.filter(function (x) { return x && x.t; });
+    if (!items.length) return;
+    var ts = items.map(function (x) { return x.t; });
+    nsSave(k, items.concat(nsStored(k).filter(function (x) { return ts.indexOf(x.t) < 0; })));
   }
   function nsOrigs() { return document.querySelectorAll('#checkInTable textarea[id^="txtAreaCheckOut"]'); }
-  // Tạo 2 ô cho từng ô gốc (1 lần), điền từ nội dung đã lưu
+  function nsGrow(ta) { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; }
+  function nsRow(k, it) {
+    var row = document.createElement('div'); row.className = 'e360x-pn-row';
+    var pt = document.createElement('input'); pt.type = 'number'; pt.className = 'e360x-pt'; pt.min = '0'; pt.step = '0.5';
+    pt.value = it ? nsFmt(it.p) : '1'; pt.title = 'Số điểm ' + (k === 'pos' ? 'cộng' : 'trừ') + ' cho ý này';
+    var tx = document.createElement('textarea'); tx.className = 'e360x-tx'; tx.rows = 1;
+    tx.placeholder = k === 'pos' ? 'Thêm ý khen…' : 'Thêm ý chê…';
+    if (it) tx.value = it.t;
+    var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'e360x-rm'; rm.title = 'Xoá ý này'; rm.textContent = '×';
+    row.appendChild(pt); row.appendChild(tx); row.appendChild(rm);
+    return row;
+  }
+  // Luôn có 1 dòng trống cuối danh sách để gõ ý mới
+  function nsEnsureEmpty(list) {
+    var rows = list.querySelectorAll('.e360x-pn-row'), last = rows[rows.length - 1];
+    if (!last || last.querySelector('.e360x-tx').value.trim()) list.appendChild(nsRow(list.parentNode.dataset.k));
+  }
+  function nsItems(col) {
+    var out = [];
+    col.querySelectorAll('.e360x-pn-row').forEach(function (row) {
+      var t = row.querySelector('.e360x-tx').value.replace(/\s+/g, ' ').trim();
+      if (t) out.push({ t: t, p: nsNum(row.querySelector('.e360x-pt').value) });
+    });
+    return out;
+  }
   function nsBuild(orig) {
     if (orig.dataset.e360xPn) return orig.parentNode.querySelector('.e360x-pn');
     orig.dataset.e360xPn = '1';
     orig.classList.add('e360x-pn-orig');
     var w = document.createElement('div'); w.className = 'e360x-pn';
-    ['pos', 'neg'].forEach(function (k) {
-      var ta = document.createElement('textarea');
-      ta.className = 'e360x-pn-' + k; ta.rows = 2; ta.dataset.k = k;
-      ta.placeholder = k === 'pos' ? 'Khen (mỗi dòng 1 ý)' : 'Chê (mỗi dòng 1 ý)';
-      var box = document.createElement('div'); box.className = 'e360x-sug'; box.dataset.k = k;
-      var col = document.createElement('div'); col.className = 'e360x-pn-col';
-      col.appendChild(ta); col.appendChild(box); w.appendChild(col);
-    });
     var r = nsParse(orig.value);
-    w.querySelector('.e360x-pn-pos').value = r.pos.join('\n');
-    w.querySelector('.e360x-pn-neg').value = r.neg.join('\n');
+    ['pos', 'neg'].forEach(function (k) {
+      var col = document.createElement('div'); col.className = 'e360x-pn-col'; col.dataset.k = k;
+      var hd = document.createElement('div'); hd.className = 'e360x-pn-hd'; hd.textContent = k === 'pos' ? 'Khen' : 'Chê';
+      var list = document.createElement('div'); list.className = 'e360x-pn-list';
+      r[k].forEach(function (it) { list.appendChild(nsRow(k, it)); });
+      var box = document.createElement('div'); box.className = 'e360x-sug'; box.dataset.k = k;
+      col.appendChild(hd); col.appendChild(list); col.appendChild(box); w.appendChild(col);
+      nsEnsureEmpty(list);
+    });
     orig.insertAdjacentElement('afterend', w);
-    setTimeout(function () { w.querySelectorAll('textarea').forEach(nsGrow); }, 0);
+    setTimeout(function () { w.querySelectorAll('.e360x-tx').forEach(nsGrow); }, 0);
     return w;
   }
   function nsCompose(w) {
     var orig = w.previousElementSibling;
     if (!orig || !orig.classList.contains('e360x-pn-orig')) return;
-    var pos = nsLines(w.querySelector('.e360x-pn-pos').value), neg = nsLines(w.querySelector('.e360x-pn-neg').value);
-    var v = pos.map(function (l) { return '+ ' + l; }).concat(neg.map(function (l) { return '- ' + l; })).join('\n');
+    var lines = [];
+    [['pos', '+'], ['neg', '-']].forEach(function (x) {
+      nsItems(w.querySelector('.e360x-pn-col[data-k=' + x[0] + ']')).forEach(function (it) {
+        lines.push(x[1] + (it.p !== 1 ? nsFmt(it.p) : '') + ' ' + it.t);
+      });
+    });
+    var v = lines.join('\n');
     if (orig.value === v) return;
     orig.value = v;
     orig.dispatchEvent(new Event('input', { bubbles: true }));
     orig.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  // Ô tự cao lên theo nội dung (vẫn kéo tay được)
-  function nsGrow(ta) {
-    if (ta.scrollHeight > ta.clientHeight + 2) ta.style.height = Math.min(ta.scrollHeight + 4, 260) + 'px';
-  }
-  function nsBadge(tr, p, n) {
-    var td = tr.children[3]; if (!td) return;
-    var b = td.querySelector('.e360x-pnc');
-    if (!b) { b = document.createElement('span'); b.className = 'e360x-pnc'; td.appendChild(b); }
+  function nsBadge(el, p, n, always) {
+    var b = el.querySelector('.e360x-pnc');
+    if (!b) { b = document.createElement('span'); b.className = 'e360x-pnc'; el.appendChild(b); }
     // Chữ đặt bằng CSS (attr) để không lẫn vào tên SV khi đọc innerText
-    if (p) b.dataset.p = '+' + p; else delete b.dataset.p;
-    if (n) b.dataset.n = '−' + n; else delete b.dataset.n;
+    if (p || always) b.dataset.p = '+' + nsFmt(p); else delete b.dataset.p;
+    if (n || always) b.dataset.n = '−' + nsFmt(n); else delete b.dataset.n;
+    b.title = 'Tổng điểm khen / chê';
   }
   function nsRefresh() {
     var origs = nsOrigs(); if (!origs.length) return;
-    var ws = [], cnt = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;
+    var ws = [], cnt = { pos: {}, neg: {} }, pts = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;
     origs.forEach(function (o) {
       var w = nsBuild(o); ws.push(w);
-      var pos = nsLines(w.querySelector('.e360x-pn-pos').value), neg = nsLines(w.querySelector('.e360x-pn-neg').value);
-      tp += pos.length; tn += neg.length;
-      var tr = o.closest('tr'); if (tr) nsBadge(tr, pos.length, neg.length);
-      [['pos', pos], ['neg', neg]].forEach(function (x) {
-        var k = x[0], seen = {};
-        x[1].forEach(function (l) {
-          if (seen[l]) return; seen[l] = 1;
-          if (!cnt[k][l]) { cnt[k][l] = 0; order[k].push(l); } cnt[k][l]++;
+      var it = { pos: nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')), neg: nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) };
+      var sp = 0, sn = 0;
+      it.pos.forEach(function (x) { sp += x.p; }); it.neg.forEach(function (x) { sn += x.p; });
+      tp += sp; tn += sn;
+      var tr = o.closest('tr'); if (tr && tr.children[3]) nsBadge(tr.children[3], sp, sn);
+      ['pos', 'neg'].forEach(function (k) {
+        var seen = {};
+        it[k].forEach(function (x) {
+          if (seen[x.t]) return; seen[x.t] = 1;
+          if (!cnt[k][x.t]) { cnt[k][x.t] = 0; order[k].push(x.t); }
+          cnt[k][x.t]++; pts[k][x.t] = x.p;
         });
       });
     });
     ['pos', 'neg'].forEach(function (k) {
       order[k].sort(function (a, b) { return cnt[k][b] - cnt[k][a]; });
-      nsStored(k).forEach(function (l) { if (!cnt[k][l]) { cnt[k][l] = 0; order[k].push(l); } });
+      nsStored(k).forEach(function (x) { if (!cnt[k][x.t]) { cnt[k][x.t] = 0; pts[k][x.t] = x.p; order[k].push(x.t); } });
     });
-    // Tổng ở tiêu đề cột
     var th = document.querySelectorAll('#checkInTable thead th')[10];
-    if (th) {
-      var hb = th.querySelector('.e360x-pnc');
-      if (!hb) { hb = document.createElement('span'); hb.className = 'e360x-pnc'; th.appendChild(hb); }
-      hb.dataset.p = '+' + tp; hb.dataset.n = '−' + tn;
-    }
+    if (th) nsBadge(th, tp, tn, true);
     ws.forEach(function (w) {
       w.querySelectorAll('.e360x-sug').forEach(function (box) {
         var k = box.dataset.k;
-        var mine = nsLines(w.querySelector('.e360x-pn-' + k).value);
-        var list = order[k].filter(function (l) { return mine.indexOf(l) < 0; }).slice(0, 6);
-        var key = list.join('\n');
+        var mine = nsItems(box.parentNode).map(function (x) { return x.t; });
+        var list = order[k].filter(function (t) { return mine.indexOf(t) < 0; }).slice(0, 6);
+        var key = list.map(function (t) { return t + '|' + pts[k][t] + '|' + (cnt[k][t] ? 1 : 0); }).join('\n');
         if (box.dataset.key === key) return;
         box.dataset.key = key; box.innerHTML = '';
-        list.forEach(function (l) {
-          var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = l;
-          b.title = 'Thêm dòng này' + (cnt[k][l] ? ' (đang dùng cho ' + cnt[k][l] + ' SV)' : '');
-          var s = document.createElement('span'); s.textContent = (k === 'pos' ? '+ ' : '− ') + l; b.appendChild(s);
-          if (!cnt[k][l]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
+        list.forEach(function (t) {
+          var p = pts[k][t];
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = t; b.dataset.p = p;
+          b.title = 'Thêm ý này (' + nsFmt(p) + ' điểm)' + (cnt[k][t] ? ' · đang dùng cho ' + cnt[k][t] + ' SV' : '');
+          var s = document.createElement('span'); s.textContent = (k === 'pos' ? '+' : '−') + (p !== 1 ? nsFmt(p) : '') + ' ' + t; b.appendChild(s);
+          if (!cnt[k][t]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
           box.appendChild(b);
         });
       });
@@ -809,29 +842,54 @@
   }
   function setupNoteSuggest() {
     if (!document.getElementById('checkInTable')) return;
+    function inPn(t) { return t && t.closest && t.closest('.e360x-pn'); }
     document.addEventListener('input', function (e) {
-      var t = e.target;
-      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.closest('.e360x-pn')); nsGrow(t); nsSchedule(); }
+      var t = e.target, w = inPn(t); if (!w) return;
+      if (t.classList.contains('e360x-tx')) { nsGrow(t); nsEnsureEmpty(t.closest('.e360x-pn-list')); }
+      nsCompose(w); nsSchedule();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      var t = e.target; if (!inPn(t) || !t.classList.contains('e360x-tx')) return;
+      if (e.key === 'Enter' && !e.shiftKey) {   // Enter: sang dòng ý tiếp theo
+        e.preventDefault();
+        var list = t.closest('.e360x-pn-list'); nsEnsureEmpty(list);
+        var next = t.closest('.e360x-pn-row').nextElementSibling;
+        if (next) next.querySelector('.e360x-tx').focus();
+      } else if (e.key === 'Backspace' && !t.value) {   // xoá dòng trống, về dòng trên
+        var row = t.closest('.e360x-pn-row'), prev = row.previousElementSibling;
+        if (prev && row.nextElementSibling) { e.preventDefault(); row.remove(); var pt = prev.querySelector('.e360x-tx'); pt.focus(); pt.setSelectionRange(pt.value.length, pt.value.length); nsCompose(inPn(prev)); nsSchedule(); }
+        else if (prev) { e.preventDefault(); var pt2 = prev.querySelector('.e360x-tx'); pt2.focus(); pt2.setSelectionRange(pt2.value.length, pt2.value.length); }
+      }
     }, true);
     document.addEventListener('focusout', function (e) {
-      var t = e.target;
-      if (t.classList && t.dataset && t.dataset.k && t.closest && t.closest('.e360x-pn')) { nsRemember(t.dataset.k, nsLines(t.value)); nsSchedule(); }
+      var t = e.target; if (!inPn(t)) return;
+      var row = t.closest('.e360x-pn-row'); if (!row) return;
+      var tx = row.querySelector('.e360x-tx').value.replace(/\s+/g, ' ').trim();
+      if (tx) nsRemember(t.closest('.e360x-pn-col').dataset.k, [{ t: tx, p: nsNum(row.querySelector('.e360x-pt').value) }]);
+      nsSchedule();
     }, true);
     document.addEventListener('mousedown', function (e) {
       if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault();
     }, true);
     document.addEventListener('click', function (e) {
+      var rm = e.target.closest && e.target.closest('.e360x-pn .e360x-rm');
+      if (rm) {
+        var row = rm.closest('.e360x-pn-row'), list = row.parentNode, w = inPn(row);
+        if (row.nextElementSibling) row.remove(); else { row.querySelector('.e360x-tx').value = ''; row.querySelector('.e360x-pt').value = '1'; }
+        nsEnsureEmpty(list); nsCompose(w); nsSchedule();
+        return;
+      }
       var b = e.target.closest && e.target.closest('.e360x-sg'); if (!b) return;
       e.preventDefault();
-      var box = b.parentNode, k = box.dataset.k, l = b.dataset.l;
-      if (e.target.classList.contains('e360x-sgx')) { nsSave(k, nsStored(k).filter(function (x) { return x !== l; })); nsSchedule(); return; }
-      var ta = box.previousElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') return;
-      var v = ta.value.replace(/\s+$/, '');
-      ta.value = v ? v + '\n' + l : l;
-      nsCompose(ta.closest('.e360x-pn'));
-      nsGrow(ta);
-      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-      nsRemember(k, [l]); nsSchedule();
+      var box = b.parentNode, k = box.dataset.k, l = b.dataset.l, p = nsNum(b.dataset.p);
+      if (e.target.classList.contains('e360x-sgx')) { nsSave(k, nsStored(k).filter(function (x) { return x.t !== l; })); nsSchedule(); return; }
+      var col = box.parentNode, lst = col.querySelector('.e360x-pn-list');
+      nsEnsureEmpty(lst);
+      var rows = lst.querySelectorAll('.e360x-pn-row'), last = rows[rows.length - 1];
+      last.querySelector('.e360x-tx').value = l; last.querySelector('.e360x-pt').value = nsFmt(p);
+      nsGrow(last.querySelector('.e360x-tx'));
+      nsEnsureEmpty(lst); nsCompose(inPn(col));
+      nsRemember(k, [{ t: l, p: p }]); nsSchedule();
     }, true);
     nsRefresh();
   }
