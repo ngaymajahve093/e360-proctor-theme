@@ -1283,3 +1283,8 @@ html.e360x-on:not(#e360x) #CheckInStatus.e360x-hidden-org { display: none !impor
 html.e360x-on:not(#e360x) .content-header-big .main-action #e360x-flt { width: 132px !important; }
 html.e360x-on:not(#e360x) #e360x-flt.is-on { border-color: #0a66d8 !important; box-shadow: 0 0 0 2px rgba(10,102,216,.18) !important; color: #0a66d8; font-weight: 600; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-fhide { display: none !important; }
+/* Trạng thái nhập điểm của 2 giám thị */
+html.e360x-on:not(#e360x) .e360x-ms { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+html.e360x-on:not(#e360x) .e360x-ms[data-st=both] { background: #e3f6e8; color: #127a35; }
+html.e360x-on:not(#e360x) .e360x-ms[data-st=me] { background: #fff2dc; color: #a35a00; }
+html.e360x-on:not(#e360x) .e360x-ms[data-st=other] { background: #e4efff; color: #0a58c2; }

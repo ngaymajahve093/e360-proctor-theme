@@ -439,6 +439,7 @@
     setTimeout(function () { if (!panel.classList.contains('is-open')) frame.src = 'about:blank'; }, 300);
     // Tải lại điểm của dòng vừa nhập (nút "Tải lại điểm" có sẵn của trang, chỉ đọc dữ liệu)
     if (panelRow) {
+      var pid = rowScoreId(panelRow); if (pid) setTimeout(function () { myLoad(pid, true); }, 700);
       var r = panelRow.querySelector('[onclick*="RefreshScore("]');
       if (r) r.click();
     }
@@ -1902,7 +1903,60 @@
       a.classList.toggle('e360x-sg', sg);
       a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
     });
-    rowFilter();
+    mineApply(); rowFilter();
+  }
+  // ===== Ai đã nhập điểm: điểm mình nhập (trang Nhập điểm, chỉ đọc) so với điểm chung ở cột Nộp bài (= trung bình 2 GT) =====
+  // N/A: chưa ai nhập · mình chưa nhập mà có điểm: GT kia đã nhập · điểm chung ≈ 1/2 điểm mình: GT kia chưa nhập · còn lại: cả 2 đã nhập
+  var MY = {}, myQ = [], myBusy = false;
+  function myParse(html) {
+    var d = new DOMParser().parseFromString(html, 'text/html'), ins = d.querySelectorAll('.score-input');
+    if (!ins.length) return 'x';
+    var s = 0, any = false;
+    [].forEach.call(ins, function (i) {
+      var v = parseFloat(String(i.getAttribute('value') || '').replace(',', '.')), w = parseFloat(i.getAttribute('data-weight')) || 0;
+      if (!isNaN(v)) { any = true; s += v * w / 100; }
+    });
+    return any ? Math.round(s * 10 + 1e-9) / 10 : null;
+  }
+  function myNext() {
+    if (myBusy || !myQ.length) return;
+    var id = myQ.shift(); myBusy = true;
+    fetch('/Proctor/InputScore?sssID=' + encodeURIComponent(id), { credentials: 'include' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (h) { MY[id] = h ? myParse(h) : 'x'; }, function () { MY[id] = 'x'; })
+      .then(function () { myBusy = false; mineApply(); rowFilter(); setTimeout(myNext, 150); });
+  }
+  function myLoad(id, force) {
+    if (!id) return;
+    if (force) delete MY[id]; else if (id in MY) return;
+    if (myQ.indexOf(id) < 0) myQ.push(id);
+    myNext();
+  }
+  var MS_TXT = { both: 'Đủ điểm 2 GT', me: 'GT kia chưa nhập', other: 'GT kia đã nhập · bạn chưa', none: '' };
+  function mineState(tr) {
+    var id = rowScoreId(tr); if (!id) return '';
+    if (!(id in MY)) myLoad(id);
+    var sw = tr.querySelector('[id^="scoreWrap_"]'), t = sw ? (sw.textContent || '').trim() : '';
+    var out = /N\/A/i.test(t) || !t ? NaN : parseFloat(t.replace(/^[^\d-]*/, '').replace(',', '.'));
+    if (isNaN(out)) return 'none';
+    var my = MY[id]; if (!(id in MY) || my === 'x') return '';
+    if (my === null) return out > 0 ? 'other' : 'none';
+    return Math.abs(out - my / 2) <= 0.1 ? 'me' : 'both';
+  }
+  function mineApply() {
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) {
+      if (tr.children.length < 3) return;
+      var st = mineState(tr), sw = tr.querySelector('[id^="scoreWrap_"]');
+      if (tr.dataset.e360xMs !== st) { if (st) tr.dataset.e360xMs = st; else delete tr.dataset.e360xMs; }
+      if (!sw) return;
+      var host = sw.closest('td') || sw.parentNode, b = host.querySelector('.e360x-ms');
+      var my = MY[rowScoreId(tr)], txt = MS_TXT[st] || '';
+      if (!txt) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('div'); b.className = 'e360x-ms'; host.appendChild(b); }
+      if (b.getAttribute('data-st') !== st) b.setAttribute('data-st', st);
+      var full = txt + (typeof my === 'number' ? ' · bạn ' + my.toFixed(1) : '');
+      if (b.textContent !== full) b.textContent = full;
+    });
   }
   // ===== Lọc nhanh SV (thay ô lọc trạng thái của trang): có mặt/vắng, có điểm/chưa, đã ký/chưa; vẫn giữ các lựa chọn gốc (nộp bài) =====
   var FLT_KEY = 'e360x-flt';
@@ -1914,7 +1968,9 @@
       tot++;
       var abs = tr.classList.contains('e360x-absent'), pre = !abs && (tr.classList.contains('e360x-late') || !!tr.querySelector('.e360x-opt.is-on[data-k=present]'));
       var ok = !v || (v === 'present' ? pre : v === 'absent' ? abs : v === 'scored' ? grpScore(tr) : v === 'noscore' ? !grpScore(tr) && !abs
-        : v === 'signed' ? grpSigned(tr) : v === 'unsigned' ? !grpSigned(tr) && !abs : true);
+        : v === 'signed' ? grpSigned(tr) : v === 'unsigned' ? !grpSigned(tr) && !abs
+        : v === 'my-yes' ? typeof MY[rowScoreId(tr)] === 'number' : v === 'my-no' ? MY[rowScoreId(tr)] === null && !abs
+        : v === 'ms-both' ? tr.dataset.e360xMs === 'both' : true);
       tr.classList.toggle('e360x-fhide', !ok); if (ok) n++;
     });
     sel.title = v ? 'Đang lọc: ' + n + '/' + tot + ' SV' : 'Lọc sinh viên';
@@ -1925,7 +1981,8 @@
     var sel = document.createElement('select'); sel.id = 'e360x-flt'; sel.className = org.className;
     var h = '<option value="">-- Tất cả --</option><optgroup label="Điểm danh"><option value="present">Có mặt</option><option value="absent">Vắng mặt</option></optgroup>' +
       '<optgroup label="Điểm"><option value="scored">Đã có điểm</option><option value="noscore">Chưa có điểm</option></optgroup>' +
-      '<optgroup label="Ký"><option value="signed">Đã ký</option><option value="unsigned">Chưa ký</option></optgroup>';
+      '<optgroup label="Ký"><option value="signed">Đã ký</option><option value="unsigned">Chưa ký</option></optgroup>' +
+      '<optgroup label="Nhập điểm"><option value="my-yes">Tôi đã nhập điểm</option><option value="my-no">Tôi chưa nhập điểm</option><option value="ms-both">Đã full điểm (2 GT)</option></optgroup>';
     var extra = [].filter.call(org.options, function (o) { return o.value && /nộp/i.test(o.text); });
     if (extra.length) h += '<optgroup label="Nộp bài (lọc của trang)">' + extra.map(function (o) { return '<option value="o:' + escH(o.value) + '">' + escH(o.text.trim()) + '</option>'; }).join('') + '</optgroup>';
     sel.innerHTML = h;
