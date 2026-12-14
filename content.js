@@ -1937,6 +1937,7 @@
     var id = rowScoreId(tr); if (!id) return '';
     if (!(id in MY)) myLoad(id);
     var sw = tr.querySelector('[id^="scoreWrap_"]'), t = sw ? (sw.textContent || '').trim() : '';
+    if (!sw) return '';   // SV đã ký: trang không còn hiện điểm chung
     var out = /N\/A/i.test(t) || !t ? NaN : parseFloat(t.replace(/^[^\d-]*/, '').replace(',', '.'));
     if (isNaN(out)) return 'none';
     var my = MY[id]; if (!(id in MY) || my === 'x') return '';
