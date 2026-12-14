@@ -405,6 +405,14 @@
     }
     panelTitle.innerHTML = '<b>Nhập điểm</b><span></span>';
     panelTitle.querySelector('span').textContent = name;
+    // Điểm chung hiện tại (ASM) + trạng thái nhập điểm 2 GT, cạnh tên SV
+    var sw = tr && tr.querySelector('[id^="scoreWrap_"]'), st = tr && tr.querySelector('.e360x-ms');
+    if (sw) {
+      var asm = document.createElement('em'); asm.className = 'e360x-panel-asm';
+      asm.textContent = (sw.textContent || '').replace(/\s+/g, ' ').trim().replace(/:\s*/, ' ');
+      if (st) asm.textContent += ' · ' + st.textContent;
+      panelTitle.querySelector('span').appendChild(asm);
+    }
     panelPts(tr);
     panel.querySelector('.e360x-panel-newtab').href = url;
     panel.classList.add('is-loading');
