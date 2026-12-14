@@ -850,17 +850,17 @@ html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !import
 /* ===== Bấm số máy -> trượt tới SV: ảnh, tên, cả dòng nổi bật rõ trong ~2,5 giây (nổi lên 1 lần) ===== */
 @keyframes e360x-pop-img {
   0% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
-  30% { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--x-accent) 60%, transparent), 0 14px 30px rgba(0,0,0,.25); }
+  50% { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--x-accent) 60%, transparent), 0 14px 30px rgba(0,0,0,.25); }
   100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 @keyframes e360x-pop-name {
-  0% { transform: none; } 30% { transform: scale(1.14); color: var(--x-accent); } 100% { transform: none; } }
+  0% { transform: none; } 50% { transform: scale(1.14); color: var(--x-accent); } 100% { transform: none; } }
 @keyframes e360x-row-tint {
   0% { background-color: transparent; } 15% { background-color: color-mix(in srgb, var(--x-accent) 22%, #fff); }
   70% { background-color: color-mix(in srgb, var(--x-accent) 14%, #fff); } 100% { background-color: transparent; } }
 @keyframes e360x-row-bar { 0%, 100% { box-shadow: inset 0 0 0 transparent; } 12%, 75% { box-shadow: inset 5px 0 0 var(--x-accent); } }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td { animation: e360x-row-tint 2.5s ease-out; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:first-child { animation: e360x-row-tint 2.5s ease-out, e360x-row-bar 2.5s ease-out; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.6s ease-in-out; position: relative; z-index: 2; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.2s ease-in-out; position: relative; z-index: 2; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { font-weight: 700; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-nm { display: inline-block; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .e360x-nm { animation: e360x-pop-name 1.6s ease-in-out; transform-origin: left center; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .e360x-nm { animation: e360x-pop-name 1.2s ease-in-out; transform-origin: left center; }
