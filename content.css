@@ -1254,3 +1254,8 @@ html.e360x-on:not(#e360x) #scheduleTable td.e360x-gt1, html.e360x-on:not(#e360x)
 html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt2 { white-space: nowrap; }
 html.e360x-on:not(#e360x) .e360x-sched td.c-gt { font-weight: 500; color: #1d1d1f; }
 html.e360x-on:not(#e360x) #scheduleTable td.is-me, html.e360x-on:not(#e360x) .e360x-sched td.c-gt.is-me, html.e360x-on:not(#e360x) #e360x-cw .cw-gt b.is-me { color: #0a66d8 !important; font-weight: 700 !important; }
+/* Cột chèn thêm không phải cột sắp xếp của bảng: bỏ biểu tượng và thao tác sắp xếp */
+html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt2 { pointer-events: none; background-image: none !important; padding-right: 8px !important; }
+html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca::after,
+html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt1::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt1::after,
+html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt2::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt2::after { display: none !important; }
