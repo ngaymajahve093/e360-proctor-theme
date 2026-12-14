@@ -1171,8 +1171,15 @@
     if (n || always) b.dataset.n = '−' + nsFmt(n); else delete b.dataset.n;
     b.title = 'Tổng điểm khen / chê';
   }
+  // Nút Xếp hạng + Quay chọn SV đưa xuống dòng "Bạn đang ở mục ..." (cùng hàng menu), canh phải
+  function moveActBtns() {
+    var host = document.querySelector('#checkInTable_wrapper .datatable-menu-title'); if (!host) return;
+    var box = host.querySelector('.e360x-menu-act');
+    if (!box) { box = document.createElement('span'); box.className = 'e360x-menu-act'; host.appendChild(box); }
+    ['e360x-rank-btn', 'e360x-pick-btn'].forEach(function (id) { var b = document.getElementById(id); if (b && b.parentNode !== box) box.appendChild(b); });
+  }
   function nsRefresh() {
-    cwSubject(); dockMarks();
+    cwSubject(); dockMarks(); moveActBtns();
     setupColToggles();   // dòng "Bạn đang ở mục" chỉ có sau khi bảng dựng xong
     var origs = nsOrigs(); if (!origs.length) return;
     var ws = [], cnt = { pos: {}, neg: {} }, pts = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;

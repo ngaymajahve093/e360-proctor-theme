@@ -1231,3 +1231,7 @@ html.e360x-on:not(#e360x) .content-header-big .main-action { flex: 0 0 auto !imp
 html.e360x-on:not(#e360x) .content-header-big .main-action #CheckInStatus { width: 122px !important; }
 html.e360x-on:not(#e360x) .content-header-big .main-action #CheckInOutFilter { width: 120px !important; }
 html.e360x-on:not(#e360x) .content-header-big .main-action .btn { padding-left: 11px !important; padding-right: 11px !important; }
+/* Bỏ nút Làm mới (F5 thay thế); nút Xếp hạng / Quay chọn SV ở dòng menu, canh phải */
+html.e360x-on:not(#e360x) .content-header-big #btnRefresh { display: none !important; }
+html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
+html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act .btn { height: 32px; line-height: 1 !important; font-size: 13.5px !important; }
