@@ -553,7 +553,7 @@
       var tb = t.tBodies[0]; if (!tb) return;
       var trs = [].slice.call(tb.querySelectorAll(':scope > tr[data-e360x-k]'));
       var open = [], closed = [];
-      trs.forEach(function (tr) { var c = /\bClosed\b|Đã đóng/i.test(tr.children[1] ? tr.children[1].textContent : ''); tr.classList.toggle('e360x-closed', c); (c ? closed : open).push(tr); });
+      trs.forEach(function (tr) { var c = /Closed|Đã đóng/i.test(tr.children[1] ? tr.children[1].textContent : ''); tr.classList.toggle('e360x-closed', c); (c ? closed : open).push(tr); });
       var sep = tb.querySelector('tr.e360x-closed-sep');
       if (!closed.length) { if (sep) sep.remove(); return; }
       if (!sep) { sep = document.createElement('tr'); sep.className = 'e360x-closed-sep'; sep.innerHTML = '<td><div></div></td>'; }
