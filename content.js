@@ -1725,6 +1725,12 @@
     setupCheckinInfo();
     setupScrollBottom();
     setupAvatarView();
+    // Nhấn logo trường → về trang chủ (Ca thi)
+    document.addEventListener('click', function (e) {
+      var img = e.target.closest && e.target.closest('.main-header .logo-img, .main-header .logo-mini img');
+      if (img && !(e.ctrlKey || e.metaKey)) location.href = '/Proctor/Index';
+      else if (img) window.open('/Proctor/Index', '_blank');
+    });
     setupColToggles();
     showExtVersion();
     translateVi();

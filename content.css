@@ -1129,3 +1129,4 @@ html.e360x-on #checkInTable img.imgAvatar { cursor: zoom-in; }
 #e360x-av .av-absent { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #fff1f0; border: 2px solid #ff3b30; color: #d70015;
   font-size: 34px; font-weight: 900; letter-spacing: 2px; text-align: center; }
 #e360x-av .av-box.is-absent .av-img { filter: grayscale(.6); }
+html.e360x-on .main-header .logo-img, html.e360x-on .main-header .logo-mini img { cursor: pointer; }
