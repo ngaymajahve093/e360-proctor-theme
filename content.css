@@ -1032,3 +1032,9 @@ html:not(.e360x-on) .e360x-grp { display: none !important; }
 html.e360x-on:not(#e360x) #checkInTable tr:not([data-e360x-grp]) input.e360x-grp,
 html.e360x-on:not(#e360x) #checkInTable tr[data-e360x-grp=""] input.e360x-grp { border: 1.5px dashed var(--x-accent, #1d9d4a) !important; background: color-mix(in srgb, var(--x-accent, #1d9d4a) 6%, #fff) !important; }
 html.e360x-on:not(#e360x) #checkInTable input.e360x-grp::placeholder { color: var(--x-accent, #1d9d4a); opacity: .85; font-weight: 600; }
+/* Nút lấy điểm từ bạn cùng nhóm */
+.e360x-pn-sync { grid-column: 1 / -1; justify-self: start; border: 1.5px solid var(--grp-c, #7c3aed); color: var(--grp-c, #7c3aed);
+  background: color-mix(in srgb, var(--grp-c, #7c3aed) 8%, #fff); border-radius: 999px; padding: 2px 12px; cursor: pointer;
+  font: 700 12px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; }
+.e360x-pn-sync:hover { background: color-mix(in srgb, var(--grp-c, #7c3aed) 16%, #fff); }
+.e360x-pn-sync[hidden] { display: none; }

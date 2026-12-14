@@ -691,8 +691,21 @@
     if (g) m[code] = { g: g, t: Date.now() }; else delete m[code];
     try { localStorage.setItem(GRP_KEY, JSON.stringify(m)); } catch (e) {}
   }
+  // Danh sách gợi ý tên nhóm: các nhóm đang có trên trang + đã nhập gần đây
+  function grpList() {
+    var dl = document.getElementById('e360x-grp-list');
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'e360x-grp-list'; document.body.appendChild(dl); }
+    var seen = {}, out = [];
+    function add(g) { g = (g || '').trim(); var k = g.toLowerCase(); if (g && !seen[k]) { seen[k] = 1; out.push(g); } }
+    document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { add(tr.dataset.e360xGrp); });
+    var m = grpLoad(); Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).forEach(function (c) { add(m[c].g); });
+    out.sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
+    var key = out.join('\n'); if (dl.dataset.k === key) return; dl.dataset.k = key;
+    dl.innerHTML = ''; out.forEach(function (g) { var o = document.createElement('option'); o.value = g; dl.appendChild(o); });
+  }
   function grpPaint(tr, g) {
     tr.dataset.e360xGrp = g || '';
+    clearTimeout(grpPaint.t); grpPaint.t = setTimeout(function () { grpList(); nsSchedule(); }, 50);
     if (g) {
       var h = 0; for (var i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) % 360;
       tr.style.setProperty('--grp-c', 'hsl(' + ((h * 47) % 360) + ' 65% 45%)');
@@ -705,6 +718,7 @@
     inp.type = 'text'; inp.className = 'e360x-grp'; inp.placeholder = '+ Nhóm'; inp.maxLength = 12;
     inp.title = 'Nhập nhóm rồi nhấn Enter: SV cùng nhóm sẽ được xếp cạnh nhau';
     inp.value = g;
+    inp.setAttribute('list', 'e360x-grp-list'); inp.autocomplete = 'off';
     td.appendChild(inp);
     grpPaint(tr, g);
     grpSchedule();
@@ -846,6 +860,8 @@
     orig.classList.add('e360x-pn-orig');
     var w = document.createElement('div'); w.className = 'e360x-pn';
     var r = nsParse(orig.value);
+    var sync = document.createElement('button'); sync.type = 'button'; sync.className = 'e360x-pn-sync'; sync.hidden = true;
+    w.appendChild(sync);
     ['pos', 'neg'].forEach(function (k) {
       var col = document.createElement('div'); col.className = 'e360x-pn-col'; col.dataset.k = k;
       var hd = document.createElement('div'); hd.className = 'e360x-pn-hd'; hd.textContent = k === 'pos' ? 'Khen' : 'Chê';
@@ -908,6 +924,7 @@
     });
     var th = document.querySelectorAll('#checkInTable thead th')[10];
     if (th) nsBadge(th, tp, tn, true);
+    ws.forEach(nsSyncBtn);
     ws.forEach(function (w) {
       w.querySelectorAll('.e360x-sug').forEach(function (box) {
         var k = box.dataset.k;
@@ -926,6 +943,47 @@
         });
       });
     });
+  }
+  // Ý khen/chê của các bạn cùng nhóm mà SV này chưa có
+  function nsGroupMissing(w) {
+    var tr = w.closest('tr'), g = tr && (tr.dataset.e360xGrp || '').trim().toLowerCase();
+    var res = { g: tr && tr.dataset.e360xGrp, pos: [], neg: [], n: 0 };
+    if (!g) return res;
+    var mine = {};
+    ['pos', 'neg'].forEach(function (k) { mine[k] = nsItems(w.querySelector('.e360x-pn-col[data-k=' + k + ']')).map(function (x) { return x.t; }); });
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (o) {
+      if (o === tr || (o.dataset.e360xGrp || '').trim().toLowerCase() !== g) return;
+      var ow = o.querySelector('.e360x-pn'); if (!ow) return;
+      ['pos', 'neg'].forEach(function (k) {
+        nsItems(ow.querySelector('.e360x-pn-col[data-k=' + k + ']')).forEach(function (x) {
+          if (mine[k].indexOf(x.t) < 0) { mine[k].push(x.t); res[k].push(x); res.n++; }
+        });
+      });
+    });
+    return res;
+  }
+  function nsSyncBtn(w) {
+    var b = w.querySelector('.e360x-pn-sync'); if (!b) return;
+    var m = nsGroupMissing(w);
+    b.hidden = !m.n;
+    if (m.n) {
+      b.textContent = '⇄ Lấy điểm từ ' + (/^nh[oó]m/i.test(m.g) ? '' : 'nhóm ') + m.g + ' (+' + m.n + ' ý)';
+      b.title = m.pos.concat(m.neg).map(function (x) { return x.t + ' (' + nsFmt(x.p) + 'đ)'; }).join('\n');
+    }
+  }
+  function nsSyncApply(w) {
+    var m = nsGroupMissing(w); if (!m.n) return;
+    ['pos', 'neg'].forEach(function (k) {
+      var lst = w.querySelector('.e360x-pn-col[data-k=' + k + '] .e360x-pn-list');
+      m[k].forEach(function (x) {
+        nsEnsureEmpty(lst);
+        var rows = lst.querySelectorAll('.e360x-pn-row'), last = rows[rows.length - 1];
+        last.querySelector('.e360x-tx').value = x.t; last.querySelector('.e360x-pt').value = nsFmt(x.p);
+        nsGrow(last.querySelector('.e360x-tx'));
+      });
+      nsEnsureEmpty(lst);
+    });
+    nsCompose(w); nsSchedule();
   }
   function setupNoteSuggest() {
     if (!document.getElementById('checkInTable')) return;
@@ -959,6 +1017,8 @@
       if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault();
     }, true);
     document.addEventListener('click', function (e) {
+      var sy = e.target.closest && e.target.closest('.e360x-pn-sync');
+      if (sy) { e.preventDefault(); nsSyncApply(sy.closest('.e360x-pn')); return; }
       var rm = e.target.closest && e.target.closest('.e360x-pn .e360x-rm');
       if (rm) {
         var row = rm.closest('.e360x-pn-row'), list = row.parentNode, w = inPn(row);
