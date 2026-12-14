@@ -1312,6 +1312,130 @@
   }
 
   // ===== Quay ngẫu nhiên chọn sinh viên (trang Điểm danh/Nộp bài) =====
+  // ===== Bảng xếp hạng điểm cộng/trừ của lớp (cả lớp hoặc theo nhóm; xếp theo tổng / điểm cộng / điểm trừ) =====
+  function setupRanking() {
+    var tbl = document.getElementById('checkInTable');
+    var bar = document.querySelector('.content-header-big .main-action') || document.querySelector('.main-action');
+    if (!tbl || !bar || document.getElementById('e360x-rank-btn')) return;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'e360x-rank-btn'; btn.className = 'btn e360x-rank-btn';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg> Xếp hạng';
+    btn.title = 'Bảng xếp hạng điểm cộng / trừ của lớp';
+    var pick = document.getElementById('e360x-pick-btn');
+    if (pick) bar.insertBefore(btn, pick); else bar.appendChild(btn);
+    btn.addEventListener('click', openRanking);
+  }
+  function rankData() {
+    var out = [];
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) {
+      var code = ((tr.querySelector('.e360x-code-top') || {}).textContent || grpCode(tr) || '').trim();
+      if (!code) return;
+      var nm = ((tr.children[3] || {}).innerText || '').split('\n')[0].trim();
+      var w = tr.querySelector('.e360x-pn');
+      var pos = w ? nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')) : [], neg = w ? nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) : [];
+      var sp = 0, sn = 0; pos.forEach(function (x) { sp += x.p; }); neg.forEach(function (x) { sn += x.p; });
+      var img = tr.querySelector('img.imgAvatar');
+      out.push({ tr: tr, code: code, name: nm, g: (tr.dataset.e360xGrp || '').trim(), c: tr.style.getPropertyValue('--grp-c'),
+        absent: tr.classList.contains('e360x-absent'), pos: pos, neg: neg, sp: sp, sn: sn, net: sp - sn,
+        img: img && /^blob:/.test(img.getAttribute('src') || '') ? img.getAttribute('src') : '' });
+    });
+    return out;
+  }
+  function openRanking() {
+    var dlg = document.getElementById('e360x-rank');
+    if (!dlg) {
+      dlg = document.createElement('div'); dlg.id = 'e360x-rank';
+      dlg.innerHTML = '<div class="rk-box"><header class="rk-hd"><b>Bảng xếp hạng</b><span class="rk-sub"></span>' +
+        '<div class="rk-seg rk-mode"><button data-v="sv" class="on">Cả lớp</button><button data-v="grp">Theo nhóm</button></div>' +
+        '<div class="rk-seg rk-by"><button data-v="net" class="on">Tổng</button><button data-v="sp">Điểm cộng</button><button data-v="sn">Điểm trừ</button></div>' +
+        '<button class="rk-x" title="Đóng (Esc)">✕</button></header><div class="rk-body"></div></div>';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', function (e) {
+        if (e.target === dlg || e.target.closest('.rk-x')) return closeRanking();
+        var b = e.target.closest('.rk-seg button');
+        if (b) { b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); renderRanking(); return; }
+        var row = e.target.closest('.rk-row[data-code]');
+        if (row) {   // nhấn 1 SV: đóng bảng, cuộn tới dòng SV đó
+          var tr = [].find.call(document.querySelectorAll('#checkInTable > tbody > tr'), function (t) { return ((t.querySelector('.e360x-code-top') || {}).textContent || '').trim() === row.dataset.code; });
+          closeRanking(); if (tr) { tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('e360x-flash'); setTimeout(function () { tr.classList.remove('e360x-flash'); }, 1600); }
+        }
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dlg.classList.contains('is-open')) closeRanking(); });
+    }
+    renderRanking();
+    dlg.hidden = false; void dlg.offsetWidth; dlg.classList.add('is-open');
+    root.classList.add('e360x-rank-open');
+  }
+  function closeRanking() {
+    var dlg = document.getElementById('e360x-rank'); if (!dlg) return;
+    dlg.classList.remove('is-open'); root.classList.remove('e360x-rank-open');
+    setTimeout(function () { if (!dlg.classList.contains('is-open')) dlg.hidden = true; }, 220);
+  }
+  function renderRanking() {
+    var dlg = document.getElementById('e360x-rank'), body = dlg.querySelector('.rk-body');
+    var mode = dlg.querySelector('.rk-mode .on').dataset.v, by = dlg.querySelector('.rk-by .on').dataset.v;
+    var data = rankData(), present = data.filter(function (x) { return !x.absent; });
+    var info = []; var cw = document.querySelectorAll('#e360x-cw .cw-r b, #e360x-cw .cw-mon b');
+    dlg.querySelector('.rk-sub').textContent = [].map.call(cw, function (b) { return b.textContent; }).slice(0, 4).join(' · ') + ' · ' + present.length + ' SV dự thi';
+    function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
+    // điểm trừ: xếp ít trừ nhất lên đầu? -> người dùng muốn xem ai bị trừ nhiều: xếp giảm dần
+    function cmp(a, b) { return b[by] - a[by] || b.net - a.net || a.name.localeCompare(b.name, 'vi'); }
+    function fmt(v, k) { return (k === 'sn' ? '−' : v > 0 ? '+' : v < 0 ? '−' : '') + nsFmt(Math.abs(v)); }
+    body.innerHTML = '';
+    var list;
+    if (mode === 'sv') {
+      list = present.slice().sort(cmp);
+    } else {
+      var gm = {};
+      present.forEach(function (x) {
+        var k = x.g || 'Chưa có nhóm';
+        if (!gm[k]) gm[k] = { name: k, c: x.c, mem: [], sp: 0, sn: 0, net: 0, none: !x.g };
+        var G = gm[k]; G.mem.push(x); G.sp += x.sp; G.sn += x.sn; G.net += x.net;
+      });
+      list = Object.keys(gm).map(function (k) { var G = gm[k]; var n = G.mem.length; G.avg = { sp: G.sp / n, sn: G.sn / n, net: G.net / n }; return G; });
+      // nhóm so theo điểm trung bình mỗi người (nhóm đông/ít người vẫn công bằng)
+      list.sort(function (a, b) { return a.none - b.none || b.avg[by] - a.avg[by] || b.avg.net - a.avg.net || a.name.localeCompare(b.name, 'vi', { numeric: true }); });
+    }
+    if (!list.length) { body.appendChild(el('div', 'rk-empty', 'Chưa có dữ liệu nhận xét.')); return; }
+    var rank = 0, prev = null;
+    list.forEach(function (x, i) {
+      var key = mode === 'sv' ? x[by] : x.avg[by];
+      if (!(mode === 'grp' && x.none)) { if (prev === null || key !== prev) rank = i + 1; prev = key; }
+      var row = el('div', 'rk-row' + (rank <= 3 && !(mode === 'grp' && x.none) ? ' top' + rank : ''));
+      row.appendChild(el('div', 'rk-no', mode === 'grp' && x.none ? '–' : String(rank)));
+      if (mode === 'sv') {
+        row.dataset.code = x.code;
+        var av = el('div', 'rk-av'); if (x.img) { var im = el('img'); im.src = x.img; av.appendChild(im); } row.appendChild(av);
+        var who = el('div', 'rk-who'); who.appendChild(el('b', '', x.name));
+        var sm = el('small', '', x.code + (x.g ? ' · ' + x.g : '')); who.appendChild(sm);
+        if (x.c) row.style.setProperty('--grp-c', x.c);
+        row.appendChild(who);
+      } else {
+        if (x.c) row.style.setProperty('--grp-c', x.c);
+        var who2 = el('div', 'rk-who'); who2.appendChild(el('b', '', x.name));
+        who2.appendChild(el('small', '', x.mem.map(function (m) { return m.name.split(' ').pop(); }).join(', ')));
+        row.appendChild(who2);
+      }
+      var nums = el('div', 'rk-nums');
+      var src = mode === 'sv' ? x : x.avg;
+      [['sp', 'Cộng'], ['sn', 'Trừ'], ['net', 'Tổng']].forEach(function (k) {
+        var c = el('div', 'rk-n rk-' + k[0] + (k[0] === by ? ' is-by' : ''));
+        c.appendChild(el('span', '', k[1] + (mode === 'grp' ? ' TB' : ''))); c.appendChild(el('b', '', fmt(src[k[0]], k[0])));
+        nums.appendChild(c);
+      });
+      if (mode === 'grp') { var t = el('div', 'rk-n rk-tot'); t.appendChild(el('span', '', 'Cả nhóm')); t.appendChild(el('b', '', fmt(x.net, 'net'))); nums.appendChild(t); }
+      row.appendChild(nums);
+      if (mode === 'sv') {
+        var bars = el('div', 'rk-items');
+        x.pos.forEach(function (y) { bars.appendChild(el('span', 'p', '+' + nsFmt(y.p) + ' ' + y.t)); });
+        x.neg.forEach(function (y) { bars.appendChild(el('span', 'n', '−' + nsFmt(y.p) + ' ' + y.t)); });
+        if (bars.children.length) row.appendChild(bars);
+      }
+      body.appendChild(row);
+    });
+    var ab = data.filter(function (x) { return x.absent; });
+    if (ab.length && mode === 'sv') body.appendChild(el('div', 'rk-absent', 'Vắng thi: ' + ab.map(function (x) { return x.name; }).join(', ')));
+  }
   function setupPicker() {
     var tbl = document.getElementById('checkInTable');
     var bar = document.querySelector('.content-header-big .main-action') || document.querySelector('.main-action');
@@ -1819,6 +1943,7 @@
     setupDock();
     setupLangToggle();
     setupPicker();
+    setupRanking();
     setupNoteSuggest();
     setupGroups();
     setupCheckinInfo();
