@@ -40,7 +40,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'update' }, (r) => {
         const err = chrome.runtime.lastError;
         if (err) return reply({ ok: false, needSetup: /not found|forbidden|not allowed|native messaging host/i.test(err.message || ''), error: err.message });
-        if (r && r.ok) chrome.storage.local.remove(['at', 'latest', 'notes']);
+        if (!r || !(r.hv >= 2)) return reply({ ok: false, needSetup: true, error: 'Chương trình cập nhật trên máy đã cũ' });
+        if (r.ok) chrome.storage.local.remove(['at', 'latest', 'notes']);
         reply(r || { ok: false, error: 'Không nhận được phản hồi' });
       });
     } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
@@ -51,7 +52,8 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'open' }, (r) => {
         const err = chrome.runtime.lastError;
         if (err) return reply({ ok: false, needSetup: true, error: err.message });
-        reply(r || { ok: false, error: 'Không nhận được phản hồi' });
+        if (!r || !(r.hv >= 2)) return reply({ ok: false, needSetup: true, error: 'Chương trình cập nhật trên máy đã cũ' });
+        reply(r);
       });
     } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
     return true;

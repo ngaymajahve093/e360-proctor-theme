@@ -129,7 +129,7 @@ function Read-Msg {
 }
 
 function Send-Msg($obj) {
-
+  $obj.hv = 2
   $b = [Text.Encoding]::UTF8.GetBytes(($obj | ConvertTo-Json -Compress))
 
   $out.Write([BitConverter]::GetBytes([int]$b.Length), 0, 4); $out.Write($b, 0, $b.Length); $out.Flush()

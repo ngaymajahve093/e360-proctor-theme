@@ -475,8 +475,8 @@
       function showSetup() {
         if (up) up.style.display = 'none';
         if (d.querySelector('.su')) return;
-        st.innerHTML = '<b>Máy này chưa bật cập nhật một chạm (chỉ làm 1 lần).</b><br>Bấm nút dưới: Chrome tải file <b>BatCapNhat-E360.bat</b> và mở nó. ' +
-          'Nếu Chrome hỏi, chọn <b>Giữ lại</b>; nếu Windows cảnh báo, chọn <b>More info → Run anyway</b>. Chạy xong quay lại bấm <b>Tải lại tiện ích</b>.';
+        st.innerHTML = '<b>Cần cài chương trình hỗ trợ trên máy (chỉ 1 lần, các bản sau không phải làm lại).</b><br>Trình duyệt không cho trang web tự mở thư mục hay ghi file, nên cần chương trình nhỏ này. Bấm nút dưới: Chrome tải và mở file <b>BatCapNhat-E360.bat</b>. ' +
+          'Chrome hỏi thì chọn <b>Giữ lại</b>; Windows cảnh báo thì chọn <b>More info → Run anyway</b>. Chạy xong bấm lại nút bạn vừa bấm.';
         var acts = d.querySelector('.box > .acts');
         var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'b1 su'; sb.textContent = 'Bật cập nhật một chạm';
         var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'b2'; rb.textContent = 'Tải lại tiện ích';
