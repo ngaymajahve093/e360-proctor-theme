@@ -1237,3 +1237,5 @@ html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { margin-left: a
 html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act .btn { height: 32px; line-height: 1 !important; font-size: 13.5px !important; }
 html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { order: 99; }
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act { float: right; margin: -4px 0 -4px 12px; }
+html.e360x-on:not(#e360x) .datatable-menu-title > .e360x-hide { display: none !important; }
+html.e360x-on:not(#e360x) #checkInTable_wrapper .e360x-colbar { margin-left: 0 !important; }

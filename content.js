@@ -736,7 +736,7 @@
     if (!host || host.querySelector('.e360x-colbar')) return;
     var ths = t.querySelectorAll('thead th');
     var bar = document.createElement('span'); bar.className = 'e360x-colbar';
-    var cap = document.createElement('b'); cap.textContent = 'Hiện cột:'; bar.appendChild(cap);
+    
     // Cột Môn thi luôn ẩn: tên môn hiện ở thẻ ca thi bên trái
     t.classList.add('e360x-hc5'); cwSubject();
     [5, 6, 8].forEach(function (i) {
@@ -1173,6 +1173,11 @@
   }
   // Nút Xếp hạng + Quay chọn SV đưa vào hàng tiêu đề cột (ô Nhận xét), canh phải
   function moveActBtns() {
+    // Bỏ chữ "Bạn đang ở mục: ..." ở dòng trên bảng (giữ nguyên phần tử, chỉ ẩn chữ)
+    var mt = document.querySelector('#checkInTable_wrapper .datatable-menu-title');
+    if (mt) [].slice.call(mt.childNodes).forEach(function (n) {
+      if (n.nodeType === 3 && n.nodeValue.trim()) { var s = document.createElement('span'); s.className = 'e360x-hide'; n.parentNode.insertBefore(s, n); s.appendChild(n); }
+    });
     var host = document.querySelectorAll('#checkInTable thead th')[10]; if (!host) return;   // cùng hàng tiêu đề cột, ô Nhận xét
     var box = host.querySelector('.e360x-menu-act');
     if (!box) {
