@@ -503,6 +503,35 @@
     foot.appendChild(grid);
   }
 
+  // ===== Trang Ca thi: "14/12/2026.AE21301.P1006.3" -> cột Ngày thi + cột Ca (Lớp, Phòng đã có cột riêng) =====
+  function setupPlanCols() {
+    var t = document.getElementById('scheduleTable'); if (!t) return;
+    function head() {
+      var ths = t.querySelectorAll('thead th'); if (!ths[1] || t.querySelector('th.e360x-ca')) return;
+      ths[1].textContent = 'Ngày thi';
+      var th = document.createElement('th'); th.className = 'e360x-ca'; th.textContent = 'Ca thi';
+      ths[1].insertAdjacentElement('afterend', th);
+    }
+    function rows() {
+      head();
+      t.querySelectorAll('tbody > tr').forEach(function (tr) {
+        var td = tr.children[1]; if (!td || tr.querySelector('td.e360x-ca') || tr.children.length < 3) return;
+        var first = td.firstChild, s = first && first.nodeType === 3 ? first.nodeValue : '';
+        var m = s.match(/^\s*(\d{1,2}\/\d{1,2}\/\d{4})\.([^.]+)\.(.+)\.(\d+)\s*\(?\s*$/);
+        if (!m) return;
+        first.nodeValue = m[1];
+        // bỏ dấu ngoặc bao quanh nhãn "Closed"
+        [].slice.call(td.childNodes, 1).forEach(function (n) { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/[()]/g, ' '); });
+        td.title = s.trim();
+        var c = document.createElement('td'); c.className = 'e360x-ca'; c.textContent = m[4];
+        td.insertAdjacentElement('afterend', c);
+      });
+    }
+    rows();
+    var tb = t.querySelector('tbody');
+    new MutationObserver(function () { clearTimeout(rows.t); rows.t = setTimeout(rows, 30); }).observe(t, { childList: true, subtree: true });
+  }
+
   // ===== Trang Lịch coi thi: tách "15/12/2026.AE21303.P1006.1" -> ngày / lớp / phòng / ca, nhóm theo ngày =====
   var WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
   function setupSchedulePage() {
@@ -1741,6 +1770,7 @@
       var rf = document.querySelector('section.content .box-footer');
       if (rf && !rf.dataset.e360xReq) rf.dataset.e360xReq = '0';   // không sắp xếp được thì hiện lại phần gốc
     }
+    if (/\/Proctor\/(Index)?\/?$/i.test(location.pathname)) setupPlanCols();
     if (/\/Proctor\/Schedule/i.test(location.pathname)) {
       setupSchedulePage();
       if (!document.getElementById('e360x-sched')) root.classList.remove('e360x-sched-page');

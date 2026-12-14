@@ -1130,3 +1130,6 @@ html.e360x-on #checkInTable img.imgAvatar { cursor: zoom-in; }
   font-size: 34px; font-weight: 900; letter-spacing: 2px; text-align: center; }
 #e360x-av .av-box.is-absent .av-img { filter: grayscale(.6); }
 html.e360x-on .main-header .logo-img, html.e360x-on .main-header .logo-mini img { cursor: pointer; }
+/* Trang Ca thi: cột Ca thi tách riêng */
+html.e360x-on #scheduleTable .e360x-ca { text-align: center; white-space: nowrap; }
+html.e360x-on #scheduleTable td.e360x-ca { font-weight: 700; }
