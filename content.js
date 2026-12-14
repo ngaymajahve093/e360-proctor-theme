@@ -800,7 +800,14 @@
       var a = e.target.closest && e.target.closest('a.circle');
       if (!a) return;
       var tr = rowForPc(parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10));
-      if (tr) flashRowAfterScroll(tr);
+      if (!tr) return;
+      // Tự trượt để sinh viên nằm GIỮA phần nhìn thấy (trừ thanh tiêu đề cố định ở trên)
+      e.preventDefault();
+      var hb = Math.max(0, box.getBoundingClientRect().bottom);
+      var r = tr.getBoundingClientRect();
+      var top = window.scrollY + r.top - hb - (window.innerHeight - hb - r.height) / 2;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      flashRowAfterScroll(tr);
     });
     new MutationObserver(function () { items = []; }).observe(box, { childList: true });
   }
@@ -815,7 +822,7 @@
         tr.classList.remove('e360x-flash'); void tr.offsetWidth;
         tr.classList.add('e360x-flash');
         clearTimeout(tr._e360xFlash);
-        tr._e360xFlash = setTimeout(function () { tr.classList.remove('e360x-flash'); }, 1700);
+        tr._e360xFlash = setTimeout(function () { tr.classList.remove('e360x-flash'); }, 2600);
         return;
       }
       requestAnimationFrame(tick);

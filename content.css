@@ -847,12 +847,21 @@ html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !import
   #e360x-upd { opacity: .85; }
 }
 
-/* ===== Bấm số máy -> trượt tới SV: ảnh và tên nổi lên nhẹ trong chốc lát ===== */
-@keyframes e360x-pop-img { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--x-accent) 0%, transparent); }
-  30% { transform: scale(1.08); box-shadow: 0 0 0 5px color-mix(in srgb, var(--x-accent) 45%, transparent), 0 10px 24px rgba(0,0,0,.18); }
-  100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--x-accent) 0%, transparent); } }
-@keyframes e360x-pop-name { 0% { transform: none; } 30% { transform: scale(1.06); color: var(--x-accent); } 100% { transform: none; } }
-@keyframes e360x-row-tint { 0% { background-color: transparent; } 25% { background-color: var(--x-accent-soft); } 100% { background-color: transparent; } }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td { animation: e360x-row-tint 1.6s ease-out; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.2s cubic-bezier(.34,1.56,.64,1); position: relative; z-index: 2; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { animation: e360x-row-tint 1.6s ease-out, e360x-pop-name 1.2s cubic-bezier(.34,1.56,.64,1); transform-origin: left center; position: relative; z-index: 1; }
+/* ===== Bấm số máy -> trượt tới SV: ảnh, tên, cả dòng nổi bật rõ trong ~2,5 giây (nháy 2 nhịp) ===== */
+@keyframes e360x-pop-img {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+  18% { transform: scale(1.16); box-shadow: 0 0 0 7px color-mix(in srgb, var(--x-accent) 60%, transparent), 0 14px 30px rgba(0,0,0,.25); }
+  40% { transform: scale(1.04); box-shadow: 0 0 0 3px color-mix(in srgb, var(--x-accent) 40%, transparent); }
+  60% { transform: scale(1.12); box-shadow: 0 0 0 7px color-mix(in srgb, var(--x-accent) 55%, transparent), 0 12px 26px rgba(0,0,0,.22); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
+@keyframes e360x-pop-name {
+  0% { transform: none; } 18% { transform: scale(1.14); color: var(--x-accent); }
+  40% { transform: scale(1.03); color: var(--x-accent); } 60% { transform: scale(1.1); color: var(--x-accent); } 100% { transform: none; } }
+@keyframes e360x-row-tint {
+  0% { background-color: transparent; } 15% { background-color: color-mix(in srgb, var(--x-accent) 22%, #fff); }
+  70% { background-color: color-mix(in srgb, var(--x-accent) 14%, #fff); } 100% { background-color: transparent; } }
+@keyframes e360x-row-bar { 0%, 100% { box-shadow: inset 0 0 0 transparent; } 12%, 75% { box-shadow: inset 5px 0 0 var(--x-accent); } }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td { animation: e360x-row-tint 2.5s ease-out; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:first-child { animation: e360x-row-tint 2.5s ease-out, e360x-row-bar 2.5s ease-out; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.8s cubic-bezier(.34,1.56,.64,1); position: relative; z-index: 2; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { animation: e360x-row-tint 2.5s ease-out, e360x-pop-name 1.8s cubic-bezier(.34,1.56,.64,1); transform-origin: left center; position: relative; z-index: 1; font-weight: 700; }
