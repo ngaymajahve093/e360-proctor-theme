@@ -444,7 +444,8 @@
         '<pre class="notes"></pre><p class="st mut"></p>' +
         '<details><summary>Cập nhật thủ công</summary><ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới; lần đầu chạy cũng bật nút “Cập nhật ngay” cho máy này).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
         '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>';
-      d.innerHTML = '<div class="box">' + body + '<div class="acts">' +
+      if (!r.hasUpdate) body += '<p class="st mut"></p>';
+      d.innerHTML = '<div class="box">' + body + '<div class="acts">' + '<button type="button" class="b2 of">Mở thư mục tiện ích</button>' +
         (r.hasUpdate ? '<button type="button" class="b1 up">Cập nhật ngay</button>' : '<a class="b2 pg" target="_blank" rel="noopener">Trang phát hành</a>') +
         '<button type="button" class="b2 cl">Đóng</button></div></div>';
       if (r.error) d.querySelector('.mut').textContent = r.error;
@@ -459,9 +460,21 @@
       var rl = d.querySelector('.rl');
       if (rl) rl.addEventListener('click', function () { rl.textContent = 'Đang tải lại…'; reloadExt(); });
       var up = d.querySelector('.up'), st = d.querySelector('.st');
+      // Mở thư mục cài tiện ích trong File Explorer (qua cầu nối; máy chưa bật thì hướng dẫn bật)
+      var of = d.querySelector('.of');
+      of.addEventListener('click', function () {
+        of.disabled = true;
+        sendBg({ type: 'e360x-open' }).then(function (res) {
+          of.disabled = false;
+          if (res && res.ok) { of.textContent = 'Đã mở thư mục'; return; }
+          if (res && res.needSetup) { showSetup(); return; }
+          st.textContent = 'Không mở được thư mục: ' + ((res && res.error) || 'lỗi không rõ');
+        });
+      });
       // Máy chưa có cầu nối: một nút tải + mở file bật cập nhật, người dùng chỉ việc bấm chạy
       function showSetup() {
-        up.style.display = 'none';
+        if (up) up.style.display = 'none';
+        if (d.querySelector('.su')) return;
         st.innerHTML = '<b>Máy này chưa bật cập nhật một chạm (chỉ làm 1 lần).</b><br>Bấm nút dưới: Chrome tải file <b>BatCapNhat-E360.bat</b> và mở nó. ' +
           'Nếu Chrome hỏi, chọn <b>Giữ lại</b>; nếu Windows cảnh báo, chọn <b>More info → Run anyway</b>. Chạy xong quay lại bấm <b>Tải lại tiện ích</b>.';
         var acts = d.querySelector('.box > .acts');

@@ -46,6 +46,16 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
     return true;
   }
+  if (msg && msg.type === 'e360x-open') {
+    try {
+      chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'open' }, (r) => {
+        const err = chrome.runtime.lastError;
+        if (err) return reply({ ok: false, needSetup: true, error: err.message });
+        reply(r || { ok: false, error: 'Không nhận được phản hồi' });
+      });
+    } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
+    return true;
+  }
   if (msg && msg.type === 'e360x-setup') {
     setupFile().then(reply, (e) => reply({ ok: false, error: String(e.message || e) }));
     return true;
