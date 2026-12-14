@@ -1060,3 +1060,14 @@ html:not(.e360x-on) #e360x-cw { display: none !important; }
 #e360x-cw .cw-r b { color: #1d1d1f; font-weight: 700; text-align: right; }
 #e360x-cw .cw-r:last-child { margin-top: 3px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
 #e360x-cw .cw-r:last-child b { color: #d70015; }
+/* Điểm khen/chê trên cửa sổ Nhập điểm */
+.e360x-panel-pts { display: flex; flex-direction: column; gap: 5px; padding: 8px 24px 10px; border-bottom: 1px solid #ececf0; background: #fbfbfd;
+  font: 12.5px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; max-height: 30vh; overflow: auto; }
+.e360x-panel-pts[hidden] { display: none; }
+.e360x-panel-pts .pp-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.e360x-panel-pts .pp-sum { border-radius: 999px; padding: 1px 10px; font-weight: 800; }
+.e360x-panel-pts .pp-c { border-radius: 999px; padding: 0 9px; border: 1px solid; }
+.e360x-panel-pts .pp-pos .pp-sum { background: #1d9d4a; color: #fff; }
+.e360x-panel-pts .pp-pos .pp-c { border-color: #bfe8cb; background: #f0faf3; color: #1a6b35; }
+.e360x-panel-pts .pp-neg .pp-sum { background: #d70015; color: #fff; }
+.e360x-panel-pts .pp-neg .pp-c { border-color: #f6c4c0; background: #fff3f2; color: #a1150c; }

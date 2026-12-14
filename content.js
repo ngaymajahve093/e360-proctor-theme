@@ -349,6 +349,7 @@
       '<a class="e360x-panel-newtab" target="_blank" title="Mở trong tab mới">↗ Tab mới</a>' +
       '<button type="button" class="e360x-panel-close" title="Đóng (Esc)">✕</button>' +
       '</header>' +
+      '<div class="e360x-panel-pts" hidden></div>' +
       '<iframe name="e360x-score" class="e360x-panel-frame"></iframe>' +
       '</aside>';
     document.body.appendChild(panel);
@@ -380,6 +381,7 @@
     }
     panelTitle.innerHTML = '<b>Nhập điểm</b><span></span>';
     panelTitle.querySelector('span').textContent = name;
+    panelPts(tr);
     panel.querySelector('.e360x-panel-newtab').href = url;
     panel.classList.add('is-loading');
     frame.src = 'about:blank';
@@ -389,6 +391,22 @@
     clearTimeout(openPanel.t);
     openPanel.t = setTimeout(function () { if (panel.classList.contains('is-open')) frame.src = url; }, 260);
     document.documentElement.classList.add('e360x-panel-open');
+  }
+  // Điểm khen/chê của SV (từ phần nhận xét nộp bài) hiện trên cửa sổ Nhập điểm để tham khảo
+  function panelPts(tr) {
+    var box = panel.querySelector('.e360x-panel-pts'); box.innerHTML = '';
+    var w = tr && tr.querySelector('.e360x-pn');
+    var it = w ? { pos: nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')), neg: nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) } : { pos: [], neg: [] };
+    if (!it.pos.length && !it.neg.length) { box.hidden = true; return; }
+    box.hidden = false;
+    [['pos', '+'], ['neg', '−']].forEach(function (x) {
+      var list = it[x[0]]; if (!list.length) return;
+      var sum = 0; list.forEach(function (y) { sum += y.p; });
+      var g = document.createElement('div'); g.className = 'pp-g pp-' + x[0];
+      var t = document.createElement('b'); t.className = 'pp-sum'; t.textContent = (x[0] === 'pos' ? 'Khen ' : 'Chê ') + x[1] + nsFmt(sum); g.appendChild(t);
+      list.forEach(function (y) { var c = document.createElement('span'); c.className = 'pp-c'; c.textContent = x[1] + nsFmt(y.p) + ' ' + y.t; g.appendChild(c); });
+      box.appendChild(g);
+    });
   }
   function closePanel() {
     if (!panel || !panel.classList.contains('is-open')) return;
