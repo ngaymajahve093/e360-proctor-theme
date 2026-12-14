@@ -1380,7 +1380,7 @@
     function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
     // điểm trừ: xếp ít trừ nhất lên đầu? -> người dùng muốn xem ai bị trừ nhiều: xếp giảm dần
     function cmp(a, b) { return b[by] - a[by] || b.net - a.net || a.name.localeCompare(b.name, 'vi'); }
-    function fmt(v, k) { return (k === 'sn' ? '−' : v > 0 ? '+' : v < 0 ? '−' : '') + nsFmt(Math.abs(v)); }
+    function fmt(v, k) { if (!Math.round(v * 100)) return '0'; return (k === 'sn' ? '−' : v > 0 ? '+' : v < 0 ? '−' : '') + nsFmt(Math.abs(v)); }
     body.innerHTML = '';
     var list;
     if (mode === 'sv') {
