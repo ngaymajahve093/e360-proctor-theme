@@ -70,7 +70,7 @@ function Find-ExtDirs {
 
 
 
-function Update-Ext {
+function Update-Ext($ver) {
 
   $dirs = @(Find-ExtDirs)
 
@@ -84,7 +84,10 @@ function Update-Ext {
 
     $zip = Join-Path $tmp 'e360.zip'
 
-    Invoke-WebRequest -Uri $Url -OutFile $zip -UseBasicParsing
+    # Tải đúng bản theo số phiên bản (link "latest" có thể còn trỏ bản cũ vài phút sau khi phát hành)
+    $u = $Url
+    if ($ver -and ($ver -match '^[0-9.]+$')) { $u = 'https://github.com/ngaymajahve093/e360-proctor-theme/releases/download/v' + $ver + '/e360-proctor-theme.zip' }
+    Invoke-WebRequest -Uri $u -OutFile $zip -UseBasicParsing
 
     $src = Join-Path $tmp 'x'
 
@@ -142,7 +145,7 @@ try {
 
   if (-not $msg -or $msg.cmd -eq 'ping') { $d = @(Find-ExtDirs); Send-Msg @{ ok = $true; dirs = $d; version = $(if ($d.Count) { Get-Ver $d[0] } else { '' }) } }
 
-  elseif ($msg.cmd -eq 'update') { Send-Msg (Update-Ext) }
+  elseif ($msg.cmd -eq 'update') { Send-Msg (Update-Ext ([string]$msg.version)) }
   elseif ($msg.cmd -eq 'open') {
     $d = @(Find-ExtDirs)
     if (-not $d.Count) { Send-Msg @{ ok = $false; error = 'Không tìm thấy thư mục cài tiện ích.' } }

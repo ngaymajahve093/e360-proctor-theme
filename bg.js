@@ -38,7 +38,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'e360x-update') {
     // Cập nhật một chạm: nhờ chương trình cầu nối (đăng ký bởi CapNhat.bat) tải và chép đè bản mới
     try {
-      chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'update' }, (r) => {
+      chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'update', version: msg.version || '' }, (r) => {
         const err = chrome.runtime.lastError;
         if (err) return reply({ ok: false, needSetup: /not found|forbidden|not allowed|native messaging host/i.test(err.message || ''), error: err.message });
         if (!r || !(r.hv >= 2)) return reply({ ok: false, needSetup: true, error: 'Chương trình cập nhật trên máy đã cũ' });

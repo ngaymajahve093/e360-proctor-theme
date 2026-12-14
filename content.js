@@ -607,7 +607,7 @@
       }
       if (up) up.addEventListener('click', function () {
         up.disabled = true; up.textContent = 'Đang tải bản mới…'; st.textContent = '';
-        sendBg({ type: 'e360x-update' }).then(function (res) {
+        sendBg({ type: 'e360x-update', version: r.latest }).then(function (res) {
           if (res && res.ok) {
             up.textContent = 'Đã cập nhật lên ' + (res.version || r.latest) + ', đang tải lại…';
             reloadExt();
