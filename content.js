@@ -250,6 +250,7 @@
         if (n.nodeType === 3 && /USB/i.test(n.textContent)) { var u = document.createElement('span'); u.className = 'e360x-usb'; n.replaceWith(u); u.appendChild(n); }
       });
     }
+    if (codeTd && !codeTd.querySelector('.e360x-grp')) grpAddInput(codeTd, tr);
     var ready = !!tr.querySelector('a.btn, button.btn');
     tr.classList.toggle('e360x-ready', ready);
     var warn = tr.querySelector('.lbl-warning');
@@ -673,6 +674,91 @@
       t.classList.toggle('e360x-hc' + (i + 1), hidden);
     });
     host.appendChild(bar);
+  }
+
+  // ===== Nhóm SV: ô "Nhóm" dưới mã SV; nhập xong nhấn Enter, sau 1 giây SV cùng nhóm được xếp lại cạnh nhau =====
+  // Lưu trong máy (theo mã SV, giữ 7 ngày), không gửi lên hệ thống.
+  var GRP_KEY = 'e360x-groups', grpTimer = 0;
+  function grpCode(tr) { var m = ((tr.children[2] && tr.children[2].textContent) || '').match(/[A-Za-z]{2}\d{3,}/); return m ? m[0].toUpperCase() : ''; }
+  function grpLoad() {
+    var m = {}; try { m = JSON.parse(localStorage.getItem(GRP_KEY) || '{}'); } catch (e) {}
+    var now = Date.now(), out = {};
+    Object.keys(m).forEach(function (c) { if (m[c] && m[c].g && now - (m[c].t || 0) < 7 * 864e5) out[c] = m[c]; });
+    return out;
+  }
+  function grpSet(code, g) {
+    var m = grpLoad();
+    if (g) m[code] = { g: g, t: Date.now() }; else delete m[code];
+    try { localStorage.setItem(GRP_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function grpPaint(tr, g) {
+    tr.dataset.e360xGrp = g || '';
+    if (g) {
+      var h = 0; for (var i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) % 360;
+      tr.style.setProperty('--grp-c', 'hsl(' + ((h * 47) % 360) + ' 65% 45%)');
+    } else tr.style.removeProperty('--grp-c');
+  }
+  function grpAddInput(td, tr) {
+    var code = grpCode(tr); if (!code) return;
+    var it = grpLoad()[code], g = it ? it.g : '';
+    var inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'e360x-grp'; inp.placeholder = 'Nhóm'; inp.maxLength = 12;
+    inp.title = 'Nhập nhóm rồi nhấn Enter: SV cùng nhóm sẽ được xếp cạnh nhau';
+    inp.value = g;
+    td.appendChild(inp);
+    grpPaint(tr, g);
+    grpSchedule();
+  }
+  function grpSchedule() { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(false); }, 300); }
+  // Xếp lại: giữ thứ tự gốc (STT), nhóm nào gặp trước thì cả nhóm đứng tại vị trí của người đầu tiên
+  function grpApply(animate) {
+    var tb = document.querySelector('#checkInTable > tbody'); if (!tb) return;
+    var rows = [].filter.call(tb.children, function (tr) { return tr.tagName === 'TR' && grpCode(tr); });
+    if (rows.length < 2) return;
+    var base = rows.map(function (tr, i) { return { tr: tr, i: i, n: parseInt((tr.children[0].textContent || '').trim(), 10) }; });
+    base.sort(function (a, b) { return (isNaN(a.n) ? a.i : a.n) - (isNaN(b.n) ? b.i : b.n) || a.i - b.i; });
+    var seq = [], done = {};
+    base.forEach(function (x) {
+      var g = (x.tr.dataset.e360xGrp || '').trim().toLowerCase();
+      if (!g) { seq.push(x.tr); return; }
+      if (done[g]) return; done[g] = 1;
+      base.forEach(function (y) { if ((y.tr.dataset.e360xGrp || '').trim().toLowerCase() === g) seq.push(y.tr); });
+    });
+    var same = seq.every(function (tr, i) { return rows[i] === tr; });
+    if (same) return false;
+    var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
+    seq.forEach(function (tr) { tb.appendChild(tr); });
+    if (animate) {
+      seq.forEach(function (tr, i) {
+        var dy = first[i] - tr.getBoundingClientRect().top; if (!dy) return;
+        tr.style.transition = 'none'; tr.style.transform = 'translateY(' + dy + 'px)';
+        tr.getBoundingClientRect();
+        tr.style.transition = 'transform .55s cubic-bezier(.2,.8,.2,1)'; tr.style.transform = '';
+        setTimeout(function () { tr.style.transition = ''; }, 600);
+      });
+    }
+    return true;
+  }
+  function setupGroups() {
+    if (!document.getElementById('checkInTable')) return;
+    document.addEventListener('keydown', function (e) {
+      var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp') || e.key !== 'Enter') return;
+      e.preventDefault();
+      var tr = t.closest('tr'), g = t.value.trim();
+      t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g);
+      t.classList.add('is-wait');
+      setTimeout(function () {
+        t.classList.remove('is-wait');
+        if (grpApply(true)) setTimeout(function () {
+          var r = tr.getBoundingClientRect();
+          if (r.top < 80 || r.bottom > innerHeight) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 600);
+      }, 1000);
+    }, true);
+    document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: chỉ lưu, chưa xếp lại
+      var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp')) return;
+      var tr = t.closest('tr'), g = t.value.trim(); grpSet(grpCode(tr), g); grpPaint(tr, g);
+    }, true);
   }
 
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
@@ -1404,6 +1490,7 @@
     setupLangToggle();
     setupPicker();
     setupNoteSuggest();
+    setupGroups();
     setupColToggles();
     showExtVersion();
     translateVi();
