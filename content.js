@@ -21,18 +21,13 @@
   var imgQueue = [], imgBusy = false, imgFlushTimer = null, imgUrls = new Map(), imgFails = 0;
   var cacheP = null;
   function imgCache() { if (!cacheP) cacheP = (window.caches ? caches.open(IMG_CACHE) : Promise.reject(new Error('no cache'))); return cacheP; }
-  // Firefox: lưu ảnh dạng data URL trong storage.local của tiện ích (Cache Storage/blob URL của content script không dùng được cho trang)
-  var IS_FF = typeof browser !== 'undefined' && !!(browser.runtime && browser.runtime.getURL);
-  function toDataUrl(b) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b); }); }
   function imgGet(key) {
-    if (IS_FF) return browser.storage.local.get('img:' + key).then(function (o) { var v = o['img:' + key]; return v && Date.now() - v.t < IMG_TTL ? v.d : null; });
     return imgCache().then(function (c) { return c.match(key); }).then(function (r) {
       if (!r || Date.now() - Number(r.headers.get('x-e360x-t') || 0) >= IMG_TTL) return null;
       return r.blob().then(function (b) { return URL.createObjectURL(b); });
     });
   }
   function imgPut(key, b) {
-    if (IS_FF) return toDataUrl(b).then(function (d) { var o = {}; o['img:' + key] = { t: Date.now(), d: d }; browser.storage.local.set(o).catch(function () {}); return d; });
     imgCache().then(function (c) { return c.put(key, new Response(b, { headers: { 'content-type': b.type, 'x-e360x-t': String(Date.now()) } })); }).catch(function () {});
     return Promise.resolve(URL.createObjectURL(b));
   }
@@ -508,11 +503,11 @@
       if (r.error) body = '<h3>Không kiểm tra được</h3><p class="mut"></p><p>Bản đang dùng: <b>' + escH(r.current) + '</b></p>';
       else if (!r.hasUpdate) body = '<h3>Đang dùng bản mới nhất</h3><p>Phiên bản <b>' + escH(r.current) + '</b>.</p>';
       else body = '<h3>Có bản mới ' + escH(r.latest) + '</h3><p class="mut">Bạn đang dùng bản ' + escH(r.current) + '.</p>' +
-        '<pre class="notes"></pre><p class="st mut"></p>' + (IS_FF ? '<p class="mut">Firefox tự cập nhật tiện ích (thường trong vòng một ngày). Bấm <b>Cập nhật ngay</b> để cập nhật luôn.</p>' :
+        '<pre class="notes"></pre><p class="st mut"></p>' + 
         '<details><summary>Cập nhật thủ công</summary><ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới; lần đầu chạy cũng bật nút “Cập nhật ngay” cho máy này).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
-        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>');
+        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>';
       if (!r.hasUpdate) body += '<p class="st mut"></p>';
-      d.innerHTML = '<div class="box">' + body + '<div class="acts">' + (IS_FF ? '' : '<button type="button" class="b2 of">Mở thư mục tiện ích</button>') +
+      d.innerHTML = '<div class="box">' + body + '<div class="acts">' + '<button type="button" class="b2 of">Mở thư mục tiện ích</button>' +
         (r.hasUpdate ? '<button type="button" class="b1 up">Cập nhật ngay</button>' : '<a class="b2 pg" target="_blank" rel="noopener">Trang phát hành</a>') +
         '<button type="button" class="b2 cl">Đóng</button></div></div>';
       if (r.error) d.querySelector('.mut').textContent = r.error;
