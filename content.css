@@ -961,7 +961,8 @@ html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-neg:focus { 
 .e360x-sug:empty { display: none; }
 .e360x-sg { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid #d9d9e0; background: #f5f5f8; color: #3a3a3c;
   border-radius: 999px; padding: 0 9px; font: 500 11.5px/1.7 -apple-system, "Segoe UI", system-ui, sans-serif; cursor: pointer; text-align: left; }
-.e360x-sg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e360x-sg span { white-space: normal; overflow-wrap: anywhere; }
+.e360x-sg { line-height: 1.4 !important; padding-top: 2px !important; padding-bottom: 2px !important; }
 .e360x-sug[data-k=pos] .e360x-sg { border-color: #bfe8cb; background: #f0faf3; color: #1a6b35; }
 .e360x-sug[data-k=neg] .e360x-sg { border-color: #f6c4c0; background: #fff3f2; color: #a1150c; }
 .e360x-sug[data-k=pos] .e360x-sg:hover { border-color: #34c759; background: #dff5e6; }

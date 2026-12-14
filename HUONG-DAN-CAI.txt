@@ -1,4 +1,4 @@
-E360 PROCTOR - GIAO DIỆN MỚI (phiên bản 1.24.2)
+E360 PROCTOR - GIAO DIỆN MỚI (phiên bản 1.24.3)
 
 CÁCH CÀI (Chrome / Edge / Cốc Cốc):
 1. Giải nén file zip ra một thư mục cố định (ví dụ: Documents\E360-Proctor-Theme). Đừng xóa thư mục này sau khi cài.

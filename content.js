@@ -674,13 +674,22 @@
   function nsParse(v) {
     var r = { pos: [], neg: [] };
     nsLines(v).forEach(function (l) {
+      l = l.replace(/^['‘’`"]+\s*/, '');   // bỏ dấu nháy thừa đầu dòng (vd "'+ ...")
       if (/^[-–−]/.test(l)) r.neg.push(l.replace(/^[-–−]\s*/, ''));
       else r.pos.push(l.replace(/^\+\s*/, ''));
     });
     r.pos = r.pos.filter(Boolean); r.neg = r.neg.filter(Boolean);
     return r;
   }
-  function nsStored(k) { try { return JSON.parse(localStorage.getItem(NS_KEYS[k]) || '[]'); } catch (e) { return []; } }
+  function nsStored(k) {
+    var a = []; try { a = JSON.parse(localStorage.getItem(NS_KEYS[k]) || '[]'); } catch (e) {}
+    var out = [];
+    a.forEach(function (l) {
+      l = String(l).replace(/^['‘’`"]+\s*/, '').replace(/^[-–−+]\s*/, '').trim();
+      if (l && out.indexOf(l) < 0) out.push(l);
+    });
+    return out;
+  }
   function nsSave(k, a) { try { localStorage.setItem(NS_KEYS[k], JSON.stringify(a.slice(0, 40))); } catch (e) {} }
   function nsRemember(k, lines) {
     lines = lines.filter(function (l) { return l.length >= 1; });
