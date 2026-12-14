@@ -265,6 +265,9 @@
     if (warn && warn.previousElementSibling && warn.previousElementSibling.tagName === 'BR') warn.previousElementSibling.classList.add('e360x-hide');
     if (t.id === 'checkInTable') {
       nsSchedule();
+      // Điểm thay đổi (Tải lại điểm / lưu điểm) → xếp lại nhóm, đánh dấu SV thiếu điểm
+      var sw = tr.querySelector('[id^="scoreWrap_"]');
+      if (sw && !sw.e360xObs) { sw.e360xObs = true; new MutationObserver(function () { grpSchedule(true); }).observe(sw, { childList: true, characterData: true, subtree: true }); }
       tr.querySelectorAll('input[type=radio]').forEach(function (r) {
         if (r.parentNode.classList && r.parentNode.classList.contains('e360x-opt')) return;
         var txt = r.nextSibling;
@@ -747,7 +750,9 @@
     grpPaint(tr, g);
     grpSchedule();
   }
-  function grpSchedule() { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(false); }, 300); }
+  function grpSchedule(anim) { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(!!anim); }, 300); }
+  // Điểm ASM của dòng: số > 0 là đã có điểm (N/A hoặc 0 là chưa)
+  function grpScore(tr) { var b = tr.querySelector('[id^="scoreWrap_"]'); var v = b ? parseFloat((b.textContent || '').replace(',', '.')) : NaN; return v > 0; }
   // Xếp lại: SV có nhóm lên đầu theo tên nhóm a-z, còn lại theo STT
   function grpApply(animate) {
     var tb = document.querySelector('#checkInTable > tbody'); if (!tb) return;
@@ -758,7 +763,15 @@
     // SV đã có nhóm dồn lên đầu, xếp theo tên nhóm (a-z, số theo thứ tự tự nhiên); trong nhóm và SV chưa có nhóm giữ thứ tự STT
     var gOf = function (x) { return (x.tr.dataset.e360xGrp || '').trim(); };
     var grouped = base.filter(function (x) { return gOf(x); }), rest = base.filter(function (x) { return !gOf(x); });
-    grouped.sort(function (a, b) { return gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
+    // Nhóm đã có người được chấm điểm lên trên cùng; SV trong nhóm đó còn 0 điểm thì tô đỏ nút Nhập điểm
+    var done = {};
+    grouped.forEach(function (x) { if (grpScore(x.tr)) done[gOf(x).toLowerCase()] = 1; });
+    base.forEach(function (x) {
+      var g = gOf(x).toLowerCase(), miss = !!(g && done[g] && !grpScore(x.tr));
+      if (miss) x.tr.dataset.e360xMiss = '1'; else delete x.tr.dataset.e360xMiss;
+    });
+    var dOf = function (x) { return done[gOf(x).toLowerCase()] ? 0 : 1; };
+    grouped.sort(function (a, b) { return dOf(a) - dOf(b) || gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
     var seq = grouped.concat(rest).map(function (x) { return x.tr; });
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;

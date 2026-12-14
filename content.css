@@ -1089,3 +1089,7 @@ html.e360x-on:not(#e360x) #checkInTable_wrapper .e360x-colbar { margin-left: 14p
 html.e360x-on:not(#e360x) #checkInTable { margin-top: 0 !important; }
 html.e360x-on:not(#e360x) #checkInTable thead th { padding-top: 6px !important; padding-bottom: 8px !important;
   font-size: 14px !important; font-weight: 700 !important; color: #1d1d1f !important; letter-spacing: 0 !important; text-transform: none !important; }
+/* SV còn 0 điểm trong nhóm đã có người được chấm: nút Nhập điểm màu đỏ */
+html.e360x-on:not(#e360x) #checkInTable tr[data-e360x-miss] [onclick*="InputScore("] { background: #d70015 !important; border-color: #d70015 !important; color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(215, 0, 21, .18) !important; animation: e360x-miss 1.6s ease-in-out infinite; }
+@keyframes e360x-miss { 50% { box-shadow: 0 0 0 6px rgba(215, 0, 21, .06); } }
