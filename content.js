@@ -8,6 +8,9 @@
   var EMBED = IN_FRAME && window.name === 'e360x-score';
   if (IN_FRAME && !EMBED) return; // iframe khác của trang: không đụng tới
   if (EMBED) root.classList.add('e360x-embed');
+  // Trang Yêu cầu / Lịch coi thi: ẩn phần gốc ngay từ đầu (trước khi trang hiện) để không chớp giao diện cũ
+  if (/ProctorRequest/i.test(location.pathname)) root.classList.add('e360x-p-req');
+  if (/\/Proctor\/Schedule/i.test(location.pathname)) root.classList.add('e360x-sched-page');
 
   // ===== Ảnh sinh viên (file.poly.edu.vn) =====
   // Lý do ảnh chậm: (1) máy chủ mất 1-3 giây cho MỖI ảnh; (2) gọi nhiều ảnh cùng lúc là máy chủ từ chối hết, rồi chặn cả một lúc;
@@ -875,8 +878,15 @@
     translateVi();
     var trT = 0;
     new MutationObserver(function () { clearTimeout(trT); trT = setTimeout(translateVi, 80); }).observe(document.body, { childList: true, subtree: true });
-    if (/ProctorRequest/i.test(location.pathname)) setupRequestPage();
-    if (/\/Proctor\/Schedule/i.test(location.pathname)) setupSchedulePage();
+    if (/ProctorRequest/i.test(location.pathname)) {
+      setupRequestPage();
+      var rf = document.querySelector('section.content .box-footer');
+      if (rf && !rf.dataset.e360xReq) rf.dataset.e360xReq = '0';   // không sắp xếp được thì hiện lại phần gốc
+    }
+    if (/\/Proctor\/Schedule/i.test(location.pathname)) {
+      setupSchedulePage();
+      if (!document.getElementById('e360x-sched')) root.classList.remove('e360x-sched-page');
+    }
     var hdr = document.querySelector('.content-header-big');
     if (hdr && window.ResizeObserver) new ResizeObserver(measureHeader).observe(hdr);
     measureHeader();

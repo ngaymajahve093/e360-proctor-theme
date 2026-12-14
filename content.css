@@ -864,3 +864,6 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { an
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { font-weight: 700; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-nm { display: inline-block; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .e360x-nm { animation: e360x-pop-name 1.2s ease-in-out; transform-origin: left center; }
+
+/* Trang Yêu cầu: ẩn các nút gốc cho tới khi đã sắp xếp lại thành nhóm (tránh chớp giao diện cũ) */
+html.e360x-on.e360x-p-req:not(#e360x) section.content .box-footer:not([data-e360x-req]) { visibility: hidden; }
