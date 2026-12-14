@@ -1239,3 +1239,9 @@ html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { order: 99; }
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act { float: right; margin: -4px 0 -4px 12px; }
 html.e360x-on:not(#e360x) .datatable-menu-title > .e360x-hide { display: none !important; }
 html.e360x-on:not(#e360x) #checkInTable_wrapper .e360x-colbar { margin-left: 0 !important; }
+/* Hàng tiêu đề cột: chữ ngang hàng; nút Xếp hạng/Quay chọn canh phải giữa ô, cách nhau */
+html.e360x-on:not(#e360x) #checkInTable thead th { vertical-align: middle !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+html.e360x-on:not(#e360x) #checkInTable thead th:has(.e360x-menu-act) { position: relative !important; }
+html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act { float: none !important; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0 !important; display: flex !important; }
+html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act .btn { margin: 0 !important; }
+html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act .btn + .btn { margin-left: 10px !important; }
