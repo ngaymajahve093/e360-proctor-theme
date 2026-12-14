@@ -21,6 +21,21 @@
   var imgQueue = [], imgBusy = false, imgFlushTimer = null, imgUrls = new Map(), imgFails = 0;
   var cacheP = null;
   function imgCache() { if (!cacheP) cacheP = (window.caches ? caches.open(IMG_CACHE) : Promise.reject(new Error('no cache'))); return cacheP; }
+  // Firefox: lưu ảnh dạng data URL trong storage.local của tiện ích (Cache Storage/blob URL của content script không dùng được cho trang)
+  var IS_FF = typeof browser !== 'undefined' && !!(browser.runtime && browser.runtime.getURL);
+  function toDataUrl(b) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b); }); }
+  function imgGet(key) {
+    if (IS_FF) return browser.storage.local.get('img:' + key).then(function (o) { var v = o['img:' + key]; return v && Date.now() - v.t < IMG_TTL ? v.d : null; });
+    return imgCache().then(function (c) { return c.match(key); }).then(function (r) {
+      if (!r || Date.now() - Number(r.headers.get('x-e360x-t') || 0) >= IMG_TTL) return null;
+      return r.blob().then(function (b) { return URL.createObjectURL(b); });
+    });
+  }
+  function imgPut(key, b) {
+    if (IS_FF) return toDataUrl(b).then(function (d) { var o = {}; o['img:' + key] = { t: Date.now(), d: d }; browser.storage.local.set(o).catch(function () {}); return d; });
+    imgCache().then(function (c) { return c.put(key, new Response(b, { headers: { 'content-type': b.type, 'x-e360x-t': String(Date.now()) } })); }).catch(function () {});
+    return Promise.resolve(URL.createObjectURL(b));
+  }
   function imgKey(src) {
     try {
       var u = new URL(src, location.href);
@@ -80,13 +95,8 @@
         }
         return r.blob();
       })
-      .then(function (b) {
-        clearTimeout(to);
-        imgCache().then(function (c) {
-          return c.put(key, new Response(b, { headers: { 'content-type': b.type, 'x-e360x-t': String(Date.now()) } }));
-        }).catch(function () {});
-        finish(URL.createObjectURL(b));
-      })
+      .then(function (b) { clearTimeout(to); return imgPut(key, b); })
+      .then(function (url) { finish(url); })
       .catch(function (e) { clearTimeout(to); finish(null, e && e.wait); });
   }
   function imgEnqueue(img, key, src) {
@@ -108,14 +118,8 @@
     if (mem) return imgShow(img, mem);
     img.classList.add('e360x-noimg');
     img.setAttribute('src', BLANK);   // huỷ lượt tải của trang (máy chủ sẽ từ chối khi bị gọi cùng lúc)
-    imgCache().then(function (c) { return c.match(key); }).then(function (r) {
-      if (r && Date.now() - Number(r.headers.get('x-e360x-t') || 0) < IMG_TTL) {
-        return r.blob().then(function (b) {
-          var url = imgUrls.get(key) || URL.createObjectURL(b);
-          imgUrls.set(key, url);
-          imgShow(img, url);
-        });
-      }
+    imgGet(key).then(function (url) {
+      if (url) { url = imgUrls.get(key) || url; imgUrls.set(key, url); return imgShow(img, url); }
       imgEnqueue(img, key, src);
     }).catch(function () { imgEnqueue(img, key, src); });
   }
@@ -139,7 +143,7 @@
   }
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'IMG' && t.closest && t.closest('.content, .content-wrapper') && t.getAttribute('src') !== BLANK && !/^blob:/.test(t.getAttribute('src'))) queueBrokenImg(t);
+    if (t && t.tagName === 'IMG' && t.closest && t.closest('.content, .content-wrapper') && !/^(blob|data):/.test(t.getAttribute('src'))) queueBrokenImg(t);
   }, true);
   function retryBrokenNow() { scanImgs(document); }
 
@@ -504,11 +508,11 @@
       if (r.error) body = '<h3>Không kiểm tra được</h3><p class="mut"></p><p>Bản đang dùng: <b>' + escH(r.current) + '</b></p>';
       else if (!r.hasUpdate) body = '<h3>Đang dùng bản mới nhất</h3><p>Phiên bản <b>' + escH(r.current) + '</b>.</p>';
       else body = '<h3>Có bản mới ' + escH(r.latest) + '</h3><p class="mut">Bạn đang dùng bản ' + escH(r.current) + '.</p>' +
-        '<pre class="notes"></pre><p class="st mut"></p>' +
+        '<pre class="notes"></pre><p class="st mut"></p>' + (IS_FF ? '<p class="mut">Firefox tự cập nhật tiện ích (thường trong vòng một ngày). Bấm <b>Cập nhật ngay</b> để cập nhật luôn.</p>' :
         '<details><summary>Cập nhật thủ công</summary><ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới; lần đầu chạy cũng bật nút “Cập nhật ngay” cho máy này).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
-        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>';
+        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>');
       if (!r.hasUpdate) body += '<p class="st mut"></p>';
-      d.innerHTML = '<div class="box">' + body + '<div class="acts">' + '<button type="button" class="b2 of">Mở thư mục tiện ích</button>' +
+      d.innerHTML = '<div class="box">' + body + '<div class="acts">' + (IS_FF ? '' : '<button type="button" class="b2 of">Mở thư mục tiện ích</button>') +
         (r.hasUpdate ? '<button type="button" class="b1 up">Cập nhật ngay</button>' : '<a class="b2 pg" target="_blank" rel="noopener">Trang phát hành</a>') +
         '<button type="button" class="b2 cl">Đóng</button></div></div>';
       if (r.error) d.querySelector('.mut').textContent = r.error;
@@ -525,7 +529,7 @@
       var up = d.querySelector('.up'), st = d.querySelector('.st');
       // Mở thư mục cài tiện ích trong File Explorer (qua cầu nối; máy chưa bật thì hướng dẫn bật)
       var of = d.querySelector('.of');
-      of.addEventListener('click', function () {
+      if (of) of.addEventListener('click', function () {
         of.disabled = true;
         sendBg({ type: 'e360x-open' }).then(function (res) {
           of.disabled = false;
@@ -769,6 +773,33 @@
       mx = null; current = null; schedule();
       peek.classList.remove('is-on');
     });
+    // Màn hình cảm ứng (tablet): chạm giữ rồi trượt ngón tay dọc dãy số -> phóng to + xem nhanh như rê chuột;
+    // nhấc tay thì 1,5 giây sau tự ẩn. Chạm nhanh vẫn hoạt động như bấm bình thường.
+    var touching = false, hideT = 0;
+    function touchAt(e) {
+      clearTimeout(hideT);
+      mx = e.clientX; schedule();
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var a = el && el.closest && el.closest('#number-pc-container a.circle');
+      if (a) showPeek(a);
+    }
+    function touchEnd() {
+      if (!touching) return;
+      touching = false;
+      hideT = setTimeout(function () { mx = null; current = null; schedule(); peek.classList.remove('is-on'); }, 1500);
+    }
+    box.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse') return;
+      touching = true;
+      if (box.hasPointerCapture && box.hasPointerCapture(e.pointerId)) box.releasePointerCapture(e.pointerId);
+      touchAt(e);
+    });
+    box.addEventListener('pointermove', function (e) { if (e.pointerType !== 'mouse' && touching) touchAt(e); });
+    box.addEventListener('pointerup', touchEnd);
+    box.addEventListener('pointercancel', touchEnd);
+    document.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' && !box.contains(e.target) && peek.classList.contains('is-on')) { clearTimeout(hideT); mx = null; current = null; schedule(); peek.classList.remove('is-on'); }
+    }, true);
     new MutationObserver(function () { items = []; }).observe(box, { childList: true });
   }
 

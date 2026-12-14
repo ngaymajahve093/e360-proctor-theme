@@ -1,7 +1,10 @@
 // Kiểm tra bản mới trên GitHub Releases và tải lại tiện ích sau khi người dùng đã chép đè file mới
 const REPO = 'ngaymajahve093/e360-proctor-theme';
+// Chạy được cả trên Chrome (MV3) lẫn Firefox (MV2, có cả Firefox Android). Firefox tự cập nhật qua update_url trong manifest.
+const IS_FF = typeof browser !== 'undefined' && !!browser.runtime;
+const api = IS_FF ? browser : chrome;
 const API = 'https://api.github.com/repos/' + REPO + '/releases/latest';
-const ZIP = 'https://github.com/' + REPO + '/releases/latest/download/e360-proctor-theme.zip';
+const ZIP = 'https://github.com/' + REPO + '/releases/latest/download/' + (IS_FF ? 'e360-proctor-theme-firefox.xpi' : 'e360-proctor-theme.zip');
 const PAGE = 'https://github.com/' + REPO + '/releases/latest';
 const EVERY = 6 * 3600 * 1000; // tự kiểm tra tối đa 6 giờ một lần
 
@@ -15,8 +18,8 @@ function newer(a, b) { // a > b ?
 }
 
 async function check(force) {
-  const cur = chrome.runtime.getManifest().version;
-  const st = await chrome.storage.local.get(['at', 'latest', 'notes']);
+  const cur = api.runtime.getManifest().version;
+  const st = await api.storage.local.get(['at', 'latest', 'notes']);
   let latest = st.latest, notes = st.notes || '';
   if (force || !st.at || Date.now() - st.at > EVERY) {
     const r = await fetch(API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
@@ -24,14 +27,28 @@ async function check(force) {
     const j = await r.json();
     latest = String(j.tag_name || '').replace(/^v/i, '');
     notes = String(j.body || '').slice(0, 600);
-    await chrome.storage.local.set({ at: Date.now(), latest, notes });
+    await api.storage.local.set({ at: Date.now(), latest, notes });
   }
   return { current: cur, latest: latest || cur, hasUpdate: !!latest && newer(latest, cur), notes, zip: ZIP, page: PAGE };
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+// Firefox: nhờ Firefox kiểm tra ngay bản mới đã ký trên Mozilla (theo update_url); có thì tải lại để áp dụng
+async function ffUpdate() {
+  if (!api.runtime.requestUpdateCheck) return { ok: false, error: 'Firefox sẽ tự cập nhật tiện ích (thường trong vòng một ngày).' };
+  try {
+    let r = await api.runtime.requestUpdateCheck();
+    if (Array.isArray(r)) r = { status: r[0], version: r[1] && r[1].version };
+    const status = r && (r.status || r);
+    if (status === 'update_available') return { ok: true, version: (r.version || (r.details && r.details.version) || '') };
+    if (status === 'throttled') return { ok: false, error: 'Firefox đang giới hạn số lần kiểm tra, thử lại sau ít phút.' };
+    return { ok: false, error: 'Firefox chưa nhận được bản mới (bản ký trên Mozilla có thể chưa sẵn sàng). Firefox sẽ tự cập nhật sau.' };
+  } catch (e) { return { ok: false, error: String(e.message || e) }; }
+}
+
+api.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (IS_FF && msg && msg.type === 'e360x-update') { ffUpdate().then(reply); return true; }
   if (msg && msg.type === 'e360x-check') {
-    check(!!msg.force).then(reply, (e) => reply({ error: String(e.message || e), current: chrome.runtime.getManifest().version, zip: ZIP, page: PAGE }));
+    check(!!msg.force).then(reply, (e) => reply({ error: String(e.message || e), current: api.runtime.getManifest().version, zip: ZIP, page: PAGE }));
     return true;
   }
   if (msg && msg.type === 'e360x-update') {
@@ -64,7 +81,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (msg && msg.type === 'e360x-reload') {
     reply({ ok: true });
-    setTimeout(() => chrome.runtime.reload(), 150);
+    setTimeout(() => api.runtime.reload(), 150);
   }
 });
 

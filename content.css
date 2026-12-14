@@ -839,3 +839,10 @@ html.e360x-on:not(#e360x) .dataTables_length select {
   padding-right: 40px !important; padding-left: 16px !important;
 }
 html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !important; padding-right: 30px !important; background-position: right 10px center !important; }
+
+/* ===== Màn hình cảm ứng (tablet) ===== */
+@media (pointer: coarse) {
+  html.e360x-on:not(#e360x) #number-pc-container { touch-action: none; }   /* trượt ngón tay dọc dãy số để xem nhanh, không cuộn trang */
+  html.e360x-on:not(#e360x) #number-pc-container a.circle { -webkit-tap-highlight-color: transparent; }
+  #e360x-upd { opacity: .85; }
+}
