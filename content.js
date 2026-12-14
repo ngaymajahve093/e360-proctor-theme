@@ -797,6 +797,7 @@
     b.title = 'Tổng điểm khen / chê';
   }
   function nsRefresh() {
+    setupColToggles();   // dòng "Bạn đang ở mục" chỉ có sau khi bảng dựng xong
     var origs = nsOrigs(); if (!origs.length) return;
     var ws = [], cnt = { pos: {}, neg: {} }, pts = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;
     origs.forEach(function (o) {
