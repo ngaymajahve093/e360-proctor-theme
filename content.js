@@ -646,7 +646,7 @@
     if (!tbl || !bar || document.getElementById('e360x-pick-btn')) return;
     var btn = document.createElement('button');
     btn.type = 'button'; btn.id = 'e360x-pick-btn'; btn.className = 'btn e360x-pick-btn';
-    btn.innerHTML = '<span>🎲</span> Quay chọn SV';
+    btn.innerHTML = '<svg class="e360x-pk-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Quay chọn SV';
     btn.title = 'Quay ngẫu nhiên chọn sinh viên';
     bar.appendChild(btn);
     btn.addEventListener('click', openPicker);
@@ -677,7 +677,7 @@
     var d = document.createElement('div'); d.id = 'e360x-pick';
     d.innerHTML =
       '<div class="pk-box">' +
-        '<div class="pk-head"><b>🎲 Quay chọn sinh viên</b><button type="button" class="pk-x" title="Đóng (Esc)">×</button></div>' +
+        '<div class="pk-head"><b><svg class="e360x-pk-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Quay chọn sinh viên</b><button type="button" class="pk-x" title="Đóng (Esc)">×</button></div>' +
         '<div class="pk-stage"><div class="pk-card"><div class="pk-ph"><img alt=""></div><div class="pk-nm">Sẵn sàng</div><div class="pk-mt">Bấm Quay hoặc phím Cách</div></div></div>' +
         '<div class="pk-opts"><label><input type="checkbox" class="o-in"> Chỉ SV có mặt</label><label><input type="checkbox" class="o-rep"> Không chọn lại SV đã quay</label><span class="pk-cnt"></span></div>' +
         '<div class="pk-acts"><button type="button" class="pk-go b1">Quay</button><button type="button" class="pk-to b2" disabled>Tới dòng SV</button><button type="button" class="pk-reset b2">Xoá lượt đã quay</button></div>' +
