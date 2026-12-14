@@ -30,11 +30,12 @@
     });
   }
   function imgCheckDone() {
-    var waiting = false, anyOk = false;
-    imgPending.forEach(function (job) { if (job.state === 'wait') waiting = true; else anyOk = true; });
-    if (!anyOk) return;
-    if (!waiting) imgFlush();
-    else if (!imgFlushTimer) imgFlushTimer = setTimeout(imgFlush, 10000);
+    // Cứ đủ 3 ảnh tải xong (hoặc hết ảnh chờ) thì cập nhật lên giao diện một lần; còn lẻ thì chờ tối đa 3 giây
+    var waiting = false, okCount = 0;
+    imgPending.forEach(function (job) { if (job.state === 'wait') waiting = true; else okCount++; });
+    if (!okCount) return;
+    if (!waiting || okCount >= 3) imgFlush();
+    else if (!imgFlushTimer) imgFlushTimer = setTimeout(imgFlush, 3000);
   }
   function imgPump() {
     if (imgBusy || !imgQueue.length) return;
@@ -458,6 +459,27 @@
       var rl = d.querySelector('.rl');
       if (rl) rl.addEventListener('click', function () { rl.textContent = 'Đang tải lại…'; reloadExt(); });
       var up = d.querySelector('.up'), st = d.querySelector('.st');
+      // Máy chưa có cầu nối: một nút tải + mở file bật cập nhật, người dùng chỉ việc bấm chạy
+      function showSetup() {
+        up.style.display = 'none';
+        st.innerHTML = '<b>Máy này chưa bật cập nhật một chạm (chỉ làm 1 lần).</b><br>Bấm nút dưới: Chrome tải file <b>BatCapNhat-E360.bat</b> và mở nó. ' +
+          'Nếu Chrome hỏi, chọn <b>Giữ lại</b>; nếu Windows cảnh báo, chọn <b>More info → Run anyway</b>. Chạy xong quay lại bấm <b>Tải lại tiện ích</b>.';
+        var acts = d.querySelector('.box > .acts');
+        var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'b1 su'; sb.textContent = 'Bật cập nhật một chạm';
+        var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'b2'; rb.textContent = 'Tải lại tiện ích';
+        rb.addEventListener('click', function () { rb.textContent = 'Đang tải lại…'; reloadExt(); });
+        acts.insertBefore(rb, acts.firstChild); acts.insertBefore(sb, acts.firstChild);
+        sb.addEventListener('click', function () {
+          sb.disabled = true; sb.textContent = 'Đang tải file…';
+          sendBg({ type: 'e360x-setup' }).then(function (r2) {
+            sb.disabled = false; sb.textContent = 'Bật cập nhật một chạm';
+            if (r2 && r2.ok) {
+              sb.textContent = r2.opened ? 'Đã mở file, bấm chạy' : 'Đã mở thư mục, nhấp đúp file';
+              rb.className = 'b1';
+            } else st.insertAdjacentHTML('beforeend', '<br><span style="color:#b00">' + escH((r2 && r2.error) || 'Không tải được file') + '</span>');
+          });
+        });
+      }
       if (up) up.addEventListener('click', function () {
         up.disabled = true; up.textContent = 'Đang tải bản mới…'; st.textContent = '';
         sendBg({ type: 'e360x-update' }).then(function (res) {
@@ -467,9 +489,8 @@
             return;
           }
           up.disabled = false; up.textContent = 'Cập nhật ngay';
-          st.textContent = res && res.needSetup
-            ? 'Máy này chưa bật cập nhật một chạm. Mở thư mục cài tiện ích, chạy CapNhat.bat một lần (vừa cập nhật vừa bật nút này), rồi bấm “Tải lại tiện ích” trong mục Cập nhật thủ công.'
-            : 'Không cập nhật được: ' + ((res && res.error) || 'lỗi không rõ');
+          if (res && res.needSetup) { showSetup(); return; }
+          st.textContent = 'Không cập nhật được: ' + ((res && res.error) || 'lỗi không rõ');
           var det = d.querySelector('details'); if (det) det.open = true;
         });
       });

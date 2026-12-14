@@ -46,8 +46,37 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
     return true;
   }
+  if (msg && msg.type === 'e360x-setup') {
+    setupFile().then(reply, (e) => reply({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
   if (msg && msg.type === 'e360x-reload') {
     reply({ ok: true });
     setTimeout(() => chrome.runtime.reload(), 150);
   }
 });
+
+// Tạo file "BatCapNhat-E360.bat" (chứa script nativehost/setup.ps1), tải về rồi mở luôn để người dùng chỉ cần bấm chạy
+async function setupFile() {
+  let ps = await (await fetch(chrome.runtime.getURL('nativehost/setup.ps1'))).text();
+  ps = ps.replace(/^\uFEFF/, '');
+  const bat = '@echo off\r\nchcp 65001 >nul\r\n' +
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=Get-Content -Raw -Encoding UTF8 -LiteralPath \'%~f0\'; iex ($s.Substring($s.IndexOf(\'#\'+\'PS#\')+4))"\r\n' +
+    'echo.\r\npause\r\nexit /b\r\n#PS#\r\n' + ps;
+  const bytes = new TextEncoder().encode(bat);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const id = await chrome.downloads.download({ url: 'data:application/octet-stream;base64,' + btoa(bin), filename: 'BatCapNhat-E360.bat', conflictAction: 'overwrite', saveAs: false });
+  const state = await new Promise((res) => {
+    const t = setTimeout(() => { chrome.downloads.onChanged.removeListener(on); res('timeout'); }, 120000);
+    function on(d) {
+      if (d.id !== id || !d.state) return;
+      if (d.state.current === 'complete' || d.state.current === 'interrupted') { clearTimeout(t); chrome.downloads.onChanged.removeListener(on); res(d.state.current); }
+    }
+    chrome.downloads.onChanged.addListener(on);
+    chrome.downloads.search({ id }).then((r) => { if (r[0] && r[0].state !== 'in_progress') { clearTimeout(t); chrome.downloads.onChanged.removeListener(on); res(r[0].state); } });
+  });
+  if (state !== 'complete') return { ok: false, error: state === 'timeout' ? 'Chưa giữ file tải về (bấm "Giữ lại" ở thanh tải xuống của Chrome)' : 'Tải file bị huỷ' };
+  try { await chrome.downloads.open(id); return { ok: true, opened: true }; }
+  catch (e) { chrome.downloads.show(id); return { ok: true, opened: false }; }
+}

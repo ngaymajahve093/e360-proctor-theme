@@ -816,5 +816,5 @@ html:not(.e360x-on) #e360x-upd:not(.has-new) { display: none; }
 #e360x-upd-dlg summary { cursor: pointer; color: #6e6e73; margin-bottom: 8px; }
 #e360x-upd-dlg details .acts { justify-content: flex-start; }
 #e360x-upd-dlg .st:empty { display: none; }
-#e360x-upd-dlg .st { color: #b64400; font-size: 13px; }
+#e360x-upd-dlg .st { color: #1d1d1f; font-size: 13px; }
 #e360x-upd-dlg button:disabled { opacity: .7; cursor: progress; }
