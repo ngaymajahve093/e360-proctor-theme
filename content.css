@@ -846,3 +846,13 @@ html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !import
   html.e360x-on:not(#e360x) #number-pc-container a.circle { -webkit-tap-highlight-color: transparent; }
   #e360x-upd { opacity: .85; }
 }
+
+/* ===== Bấm số máy -> trượt tới SV: ảnh và tên nổi lên nhẹ trong chốc lát ===== */
+@keyframes e360x-pop-img { 0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--x-accent) 0%, transparent); }
+  30% { transform: scale(1.08); box-shadow: 0 0 0 5px color-mix(in srgb, var(--x-accent) 45%, transparent), 0 10px 24px rgba(0,0,0,.18); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--x-accent) 0%, transparent); } }
+@keyframes e360x-pop-name { 0% { transform: none; } 30% { transform: scale(1.06); color: var(--x-accent); } 100% { transform: none; } }
+@keyframes e360x-row-tint { 0% { background-color: transparent; } 25% { background-color: var(--x-accent-soft); } 100% { background-color: transparent; } }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td { animation: e360x-row-tint 1.6s ease-out; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.2s cubic-bezier(.34,1.56,.64,1); position: relative; z-index: 2; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { animation: e360x-row-tint 1.6s ease-out, e360x-pop-name 1.2s cubic-bezier(.34,1.56,.64,1); transform-origin: left center; position: relative; z-index: 1; }

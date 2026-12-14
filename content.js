@@ -795,7 +795,32 @@
     document.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'mouse' && !box.contains(e.target) && peek.classList.contains('is-on')) { clearTimeout(hideT); mx = null; current = null; schedule(); peek.classList.remove('is-on'); }
     }, true);
+    // Bấm số máy: trang trượt tới sinh viên đó -> khi trượt xong, ảnh + tên nổi lên nhẹ một chút để dễ nhận ra
+    box.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a.circle');
+      if (!a) return;
+      var tr = rowForPc(parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10));
+      if (tr) flashRowAfterScroll(tr);
+    });
     new MutationObserver(function () { items = []; }).observe(box, { childList: true });
+  }
+
+  function flashRowAfterScroll(tr) {
+    var last = -1, still = 0, t0 = Date.now();
+    function tick() {
+      var y = tr.getBoundingClientRect().top;
+      if (Math.abs(y - last) < 1) still++; else still = 0;
+      last = y;
+      if (still >= 4 || Date.now() - t0 > 2500) {   // đứng yên ~4 khung hình = đã trượt xong
+        tr.classList.remove('e360x-flash'); void tr.offsetWidth;
+        tr.classList.add('e360x-flash');
+        clearTimeout(tr._e360xFlash);
+        tr._e360xFlash = setTimeout(function () { tr.classList.remove('e360x-flash'); }, 1700);
+        return;
+      }
+      requestAnimationFrame(tick);
+    }
+    setTimeout(function () { requestAnimationFrame(tick); }, 80);
   }
 
   // ===== Mọi trang: hộp thông báo/xác nhận đang mở -> Enter = đồng ý (nút chính), Esc = hủy/đóng =====
