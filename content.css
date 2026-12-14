@@ -1136,5 +1136,6 @@ html.e360x-on #scheduleTable td.e360x-ca { font-weight: 700; }
 /* Bảng Ca thi có thêm cột Ca: các cột sau lùi 1 */
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(7) { font-weight: 400; }
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(8),
-html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(9) { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; color: inherit; font-size: inherit !important; }
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(9) { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; color: inherit; font-size: 14px !important; }
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(10) { font-weight: 700; color: var(--x-accent-dark); font-size: 14px !important; }
+html.e360x-on #scheduleTable th.e360x-ca { white-space: nowrap; }
