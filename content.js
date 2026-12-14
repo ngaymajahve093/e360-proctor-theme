@@ -554,12 +554,18 @@
       var trs = [].slice.call(tb.querySelectorAll(':scope > tr[data-e360x-k]'));
       var open = [], closed = [];
       trs.forEach(function (tr) { var c = /Closed|Đã đóng/i.test(tr.children[1] ? tr.children[1].textContent : ''); tr.classList.toggle('e360x-closed', c); (c ? closed : open).push(tr); });
+      // Xếp theo ngày rồi theo ca (ổn định)
+      function sk(tr) { var k = tr.getAttribute('data-e360x-k').split('\u0001'), d = k[0].split('/'); return (d[2] || '') + (('0' + d[1]).slice(-2)) + (('0' + d[0]).slice(-2)) + ('00' + (parseInt(k[3], 10) || 0)).slice(-3); }
+      function bySk(a, b) { var x = sk(a), y = sk(b); return x < y ? -1 : x > y ? 1 : trs.indexOf(a) - trs.indexOf(b); }
+      open.sort(bySk); closed.sort(bySk);
       var sep = tb.querySelector('tr.e360x-closed-sep');
-      if (!closed.length) { if (sep) sep.remove(); return; }
-      if (!sep) { sep = document.createElement('tr'); sep.className = 'e360x-closed-sep'; sep.innerHTML = '<td><div></div></td>'; }
-      sep.firstChild.colSpan = (trs[0] || {}).children ? trs[0].children.length : 20;
-      sep.firstChild.firstChild.textContent = 'Ca thi đã đóng · ' + closed.length + ' ca';
-      var want = open.concat([sep], closed), cur = [].slice.call(tb.children);
+      if (!closed.length) { if (sep) sep.remove(); sep = null; }
+      if (closed.length) {
+        if (!sep) { sep = document.createElement('tr'); sep.className = 'e360x-closed-sep'; sep.innerHTML = '<td><div></div></td>'; }
+        sep.firstChild.colSpan = (trs[0] || {}).children ? trs[0].children.length : 20;
+        sep.firstChild.firstChild.textContent = 'Ca thi đã đóng · ' + closed.length + ' ca';
+      }
+      var want = open.concat(sep ? [sep] : [], closed), cur = [].slice.call(tb.children);
       if (want.length === cur.length && want.every(function (x, i) { return x === cur[i]; })) return;
       want.forEach(function (x) { tb.appendChild(x); });
     }
@@ -637,6 +643,7 @@
         map[r.date].items.push(r);
       });
       var h = '<thead><tr><th class="c-ca">Ca</th><th>Lớp</th><th>Môn thi</th><th>Phòng</th><th class="c-gt">GT1</th><th class="c-gt">GT2</th><th class="c-t">Bắt đầu</th><th class="c-t">Kết thúc</th><th>Ghi chú</th></tr></thead>';
+      groups.sort(function (a, b) { return (a.d ? +a.d : 0) - (b.d ? +b.d : 0); });   // ngày tăng dần
       groups.forEach(function (g, gi) {
         var diff = g.d ? Math.round((g.d - today) / 864e5) : null;
         var tag = diff === 0 ? '<i class="tg tg-today">Hôm nay</i>' : diff === 1 ? '<i class="tg tg-next">Ngày mai</i>' : diff !== null && diff < 0 ? '<i class="tg tg-past">Đã qua</i>' : '';
