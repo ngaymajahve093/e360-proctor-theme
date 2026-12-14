@@ -266,8 +266,10 @@
     if (t.id === 'checkInTable') {
       nsSchedule();
       // Điểm thay đổi (Tải lại điểm / lưu điểm) → xếp lại nhóm, đánh dấu SV thiếu điểm
-      var sw = tr.querySelector('[id^="scoreWrap_"]');
-      if (sw && !sw.e360xObs) { sw.e360xObs = true; new MutationObserver(function () { grpSchedule(true); }).observe(sw, { childList: true, characterData: true, subtree: true }); }
+      tr.querySelectorAll('[id^="scoreWrap_"], [id^="signWrap_"]').forEach(function (sw) {
+        if (sw.e360xObs) return; sw.e360xObs = true;
+        new MutationObserver(function () { grpSchedule(true); }).observe(sw, { childList: true, characterData: true, subtree: true });
+      });
       tr.querySelectorAll('input[type=radio]').forEach(function (r) {
         if (r.parentNode.classList && r.parentNode.classList.contains('e360x-opt')) return;
         var txt = r.nextSibling;
@@ -752,6 +754,12 @@
   }
   function grpSchedule(anim) { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(!!anim); }, 300); }
   // Điểm ASM của dòng: số > 0 là đã có điểm (N/A hoặc 0 là chưa)
+  // SV đã ký: ô "Ký:" có nội dung khác N/A / chưa ký
+  function grpSigned(tr) {
+    var b = tr.querySelector('[id^="signWrap_"]'); if (!b) return false;
+    var s = (b.textContent || '').replace(/^\s*Ký\s*:?/i, '').trim();
+    return !!s && !/N\/?A|chưa|không/i.test(s);
+  }
   function grpScore(tr) { var b = tr.querySelector('[id^="scoreWrap_"]'); var v = b ? parseFloat((b.textContent || '').replace(',', '.')) : NaN; return v > 0; }
   // Xếp lại: SV có nhóm lên đầu theo tên nhóm a-z, còn lại theo STT
   function grpApply(animate) {
@@ -762,7 +770,11 @@
     base.sort(function (a, b) { return (isNaN(a.n) ? a.i : a.n) - (isNaN(b.n) ? b.i : b.n) || a.i - b.i; });
     // SV đã có nhóm dồn lên đầu, xếp theo tên nhóm (a-z, số theo thứ tự tự nhiên); trong nhóm và SV chưa có nhóm giữ thứ tự STT
     var gOf = function (x) { return (x.tr.dataset.e360xGrp || '').trim(); };
-    var grouped = base.filter(function (x) { return gOf(x); }), rest = base.filter(function (x) { return !gOf(x); });
+    // SV đã ký xong xuống dưới cùng (theo STT, không xếp theo nhóm)
+    var signed = base.filter(function (x) { return grpSigned(x.tr); });
+    signed.forEach(function (x) { x.tr.classList.add('e360x-signed'); });
+    base.forEach(function (x) { if (signed.indexOf(x) < 0) x.tr.classList.remove('e360x-signed'); });
+    var grouped = base.filter(function (x) { return gOf(x) && signed.indexOf(x) < 0; }), rest = base.filter(function (x) { return !gOf(x) && signed.indexOf(x) < 0; });
     // Nhóm đã có người được chấm điểm lên trên cùng; SV trong nhóm đó còn 0 điểm thì tô đỏ nút Nhập điểm
     var done = {};
     grouped.forEach(function (x) { if (grpScore(x.tr)) done[gOf(x).toLowerCase()] = 1; });
@@ -772,7 +784,7 @@
     });
     var dOf = function (x) { return done[gOf(x).toLowerCase()] ? 0 : 1; };
     grouped.sort(function (a, b) { return dOf(a) - dOf(b) || gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
-    var seq = grouped.concat(rest).map(function (x) { return x.tr; });
+    var seq = grouped.concat(rest, signed).map(function (x) { return x.tr; });
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
     var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
