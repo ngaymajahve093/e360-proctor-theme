@@ -876,6 +876,13 @@
       nsEnsureEmpty(list);
     });
     orig.insertAdjacentElement('afterend', w);
+    // Nút Lưu (và chữ trạng thái) của trang chuyển sang dưới cột Chê để bớt 1 dòng
+    var td = orig.closest('td'), sv = td && td.querySelector('i.fa[onclick*="SaveCheckOut"]'), st = td && td.querySelector('span[id^="saveCheckOut"]');
+    if (sv) {
+      var sb = document.createElement('div'); sb.className = 'e360x-pn-save';
+      sb.appendChild(sv); if (st) sb.appendChild(st);
+      w.querySelector('.e360x-pn-col[data-k=neg]').appendChild(sb);
+    }
     setTimeout(function () { w.querySelectorAll('.e360x-tx').forEach(nsGrow); }, 0);
     return w;
   }
