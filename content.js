@@ -813,6 +813,9 @@
     } else row('Ca thi', code);
     row('Check-in trước', dl || (parts[1] || '').replace(/.*:\s*/, ''));
     li.title = txt;
+    // Thanh thời gian check-in của trang (giữ nguyên phần tử để trang vẫn tự cập nhật) chuyển vào thẻ
+    var bar = document.querySelector('.checkin-window-progress');
+    if (bar) { var bl = document.createElement('div'); bl.className = 'cw-bl'; bl.textContent = 'Thời gian check-in'; li.appendChild(bl); li.appendChild(bar); }
     var hd = menu.querySelector(':scope > li.header');
     if (hd) hd.insertAdjacentElement('afterend', li); else menu.insertBefore(li, menu.firstChild);
     document.documentElement.classList.add('e360x-cw-moved');
