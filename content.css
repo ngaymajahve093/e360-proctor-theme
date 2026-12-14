@@ -520,7 +520,7 @@ html.e360x-on:not(#e360x) #checkInTable .e360x-ts {
 }
 html.e360x-on:not(#e360x) #checkInTable .e360x-ts::before { content: "Điểm danh lúc "; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) textarea {
-  display: block; height: 36px !important; min-height: 32px; margin: 0 0 6px !important; font-size: 12.5px !important;
+  display: block; height: 36px; min-height: 32px; resize: vertical; margin: 0 0 6px !important; font-size: 12.5px !important;
   padding: 7px 10px !important; border-radius: 10px !important;
 }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) .e360x-opt { font-size: 11px; padding: 2px 7px !important; color: #1d1d1f; white-space: normal !important; max-width: 100%; }
@@ -541,7 +541,7 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(10) input[ty
 
 /* Cột Nhận xét nộp bài */
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) { min-width: 170px; vertical-align: middle !important; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) textarea { height: 36px !important; font-size: 12.5px !important; margin: 0 0 6px !important; padding: 7px 10px !important; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) textarea { height: 36px; font-size: 12.5px !important; margin: 0 0 6px !important; padding: 7px 10px !important; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) br { display: none; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) i.fa[style*="48px"] { width: auto; height: 28px; line-height: 28px; padding: 0 12px; font-size: 13px !important; margin: 0 6px 0 0; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) i.fa[style*="48px"]::after { content: " Lưu"; font-family: -apple-system, "Segoe UI", sans-serif; font-size: 12px; }
@@ -951,7 +951,7 @@ html:not(.e360x-on) .e360x-pn, html:not(.e360x-on) .e360x-pnc { display: none !i
 .e360x-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; align-items: start; }
 .e360x-pn-col { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) .e360x-pn textarea {
-  display: block; width: 100%; height: auto !important; min-height: 40px; resize: vertical; margin: 0 !important;
+  display: block; width: 100%; height: 44px; min-height: 40px; resize: vertical; margin: 0 !important;
   font-size: 12.5px !important; line-height: 1.45; padding: 6px 10px !important; border-radius: 10px !important; border: 1.5px solid; background: #fff; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-pos { border-color: #34c759 !important; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-neg { border-color: #ff3b30 !important; }

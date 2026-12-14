@@ -706,6 +706,7 @@
     w.querySelector('.e360x-pn-pos').value = r.pos.join('\n');
     w.querySelector('.e360x-pn-neg').value = r.neg.join('\n');
     orig.insertAdjacentElement('afterend', w);
+    setTimeout(function () { w.querySelectorAll('textarea').forEach(nsGrow); }, 0);
     return w;
   }
   function nsCompose(w) {
@@ -717,6 +718,10 @@
     orig.value = v;
     orig.dispatchEvent(new Event('input', { bubbles: true }));
     orig.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // Ô tự cao lên theo nội dung (vẫn kéo tay được)
+  function nsGrow(ta) {
+    if (ta.scrollHeight > ta.clientHeight + 2) ta.style.height = Math.min(ta.scrollHeight + 4, 260) + 'px';
   }
   function nsBadge(tr, p, n) {
     var td = tr.children[3]; if (!td) return;
@@ -775,7 +780,7 @@
     if (!document.getElementById('checkInTable')) return;
     document.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.closest('.e360x-pn')); nsSchedule(); }
+      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.closest('.e360x-pn')); nsGrow(t); nsSchedule(); }
     }, true);
     document.addEventListener('focusout', function (e) {
       var t = e.target;
@@ -793,6 +798,7 @@
       var v = ta.value.replace(/\s+$/, '');
       ta.value = v ? v + '\n' + l : l;
       nsCompose(ta.closest('.e360x-pn'));
+      nsGrow(ta);
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
       nsRemember(k, [l]); nsSchedule();
     }, true);
