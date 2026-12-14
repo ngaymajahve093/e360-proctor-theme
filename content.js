@@ -1478,6 +1478,13 @@
     if (pick) bar.insertBefore(btn, pick); else bar.appendChild(btn);
     btn.addEventListener('click', openRanking);
   }
+  // Điểm ASM chung của SV (ô điểm, hoặc chữ "ASM:x" khi đã ký); không có -> NaN
+  function asmOf(tr) {
+    var sw = tr.querySelector('[id^="scoreWrap_"]'), t = sw ? sw.textContent : '';
+    var v = parseFloat(String(t).replace(/^[^\d-]*/, '').replace(',', '.'));
+    if (isNaN(v)) { var m = (tr.innerText || '').match(/ASM\s*:\s*([\d.,]+)/i); v = m ? parseFloat(m[1].replace(',', '.')) : NaN; }
+    return v;
+  }
   function rankData() {
     var out = [];
     document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) {
@@ -1489,7 +1496,7 @@
       var sp = 0, sn = 0; pos.forEach(function (x) { sp += x.p; }); neg.forEach(function (x) { sn += x.p; });
       var img = tr.querySelector('img.imgAvatar');
       out.push({ tr: tr, code: code, name: nm, g: (tr.dataset.e360xGrp || '').trim(), c: tr.style.getPropertyValue('--grp-c'),
-        absent: tr.classList.contains('e360x-absent'), pos: pos, neg: neg, sp: sp, sn: sn, net: sp - sn,
+        absent: tr.classList.contains('e360x-absent'), pos: pos, neg: neg, sp: sp, sn: sn, net: sp - sn, asm: asmOf(tr),
         img: img && /^blob:/.test(img.getAttribute('src') || '') ? img.getAttribute('src') : '' });
     });
     return out;
@@ -1500,7 +1507,7 @@
       dlg = document.createElement('div'); dlg.id = 'e360x-rank';
       dlg.innerHTML = '<div class="rk-box"><header class="rk-hd"><b>Bảng xếp hạng</b><span class="rk-sub"></span>' +
         '<div class="rk-seg rk-mode"><button data-v="sv" class="on">Cả lớp</button><button data-v="grp">Theo nhóm</button></div>' +
-        '<div class="rk-seg rk-by"><button data-v="net" class="on">Tổng</button><button data-v="sp">Điểm cộng</button><button data-v="sn">Điểm trừ</button></div>' +
+        '<div class="rk-seg rk-by"><button data-v="net" class="on">Tổng</button><button data-v="sp">Điểm cộng</button><button data-v="sn">Điểm trừ</button><button data-v="asm">Điểm ASM</button></div>' +
         '<button class="rk-x" title="Đóng (Esc)">✕</button></header><div class="rk-body"></div></div>';
       document.body.appendChild(dlg);
       dlg.addEventListener('click', function (e) {
@@ -1532,8 +1539,9 @@
     dlg.querySelector('.rk-sub').textContent = [].map.call(cw, function (b) { return b.textContent; }).slice(0, 4).join(' · ') + ' · ' + present.length + ' SV dự thi';
     function el(t, c, s) { var e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; }
     // điểm trừ: xếp ít trừ nhất lên đầu? -> người dùng muốn xem ai bị trừ nhiều: xếp giảm dần
-    function cmp(a, b) { return b[by] - a[by] || b.net - a.net || a.name.localeCompare(b.name, 'vi'); }
-    function fmt(v, k) { if (!Math.round(v * 100)) return '0'; return (k === 'sn' ? '−' : v > 0 ? '+' : v < 0 ? '−' : '') + nsFmt(Math.abs(v)); }
+    function kv(v) { return isNaN(v) ? -1e9 : v; }   // chưa có điểm ASM xếp cuối
+    function cmp(a, b) { return kv(b[by]) - kv(a[by]) || b.net - a.net || a.name.localeCompare(b.name, 'vi'); }
+    function fmt(v, k) { if (k === 'asm') return isNaN(v) ? 'N/A' : (Math.round(v * 100) / 100).toString(); if (!Math.round(v * 100)) return '0'; return (k === 'sn' ? '−' : v > 0 ? '+' : v < 0 ? '−' : '') + nsFmt(Math.abs(v)); }
     body.innerHTML = '';
     var list;
     if (mode === 'sv') {
@@ -1545,14 +1553,18 @@
         if (!gm[k]) gm[k] = { name: k, c: x.c, mem: [], sp: 0, sn: 0, net: 0, none: !x.g };
         var G = gm[k]; G.mem.push(x); G.sp += x.sp; G.sn += x.sn; G.net += x.net;
       });
-      list = Object.keys(gm).map(function (k) { var G = gm[k]; var n = G.mem.length; G.avg = { sp: G.sp / n, sn: G.sn / n, net: G.net / n }; return G; });
+      list = Object.keys(gm).map(function (k) {
+        var G = gm[k], n = G.mem.length, a = G.mem.filter(function (m) { return !isNaN(m.asm); });
+        G.avg = { sp: G.sp / n, sn: G.sn / n, net: G.net / n, asm: a.length ? a.reduce(function (s, m) { return s + m.asm; }, 0) / a.length : NaN };
+        return G;
+      });
       // nhóm so theo điểm trung bình mỗi người (nhóm đông/ít người vẫn công bằng)
-      list.sort(function (a, b) { return a.none - b.none || b.avg[by] - a.avg[by] || b.avg.net - a.avg.net || a.name.localeCompare(b.name, 'vi', { numeric: true }); });
+      list.sort(function (a, b) { return a.none - b.none || kv(b.avg[by]) - kv(a.avg[by]) || b.avg.net - a.avg.net || a.name.localeCompare(b.name, 'vi', { numeric: true }); });
     }
     if (!list.length) { body.appendChild(el('div', 'rk-empty', 'Chưa có dữ liệu nhận xét.')); return; }
     var rank = 0, prev = null;
     list.forEach(function (x, i) {
-      var key = mode === 'sv' ? x[by] : x.avg[by];
+      var key = kv(mode === 'sv' ? x[by] : x.avg[by]);
       if (!(mode === 'grp' && x.none)) { if (prev === null || key !== prev) rank = i + 1; prev = key; }
       var row = el('div', 'rk-row' + (rank <= 3 && !(mode === 'grp' && x.none) ? ' top' + rank : ''));
       row.appendChild(el('div', 'rk-no', mode === 'grp' && x.none ? '–' : String(rank)));
@@ -1571,7 +1583,7 @@
       }
       var nums = el('div', 'rk-nums');
       var src = mode === 'sv' ? x : x.avg;
-      [['sp', 'Cộng'], ['sn', 'Trừ'], ['net', 'Tổng']].forEach(function (k) {
+      [['sp', 'Cộng'], ['sn', 'Trừ'], ['net', 'Tổng'], ['asm', 'ASM']].forEach(function (k) {
         var c = el('div', 'rk-n rk-' + k[0] + (k[0] === by ? ' is-by' : ''));
         c.appendChild(el('span', '', k[1] + (mode === 'grp' ? ' TB' : ''))); c.appendChild(el('b', '', fmt(src[k[0]], k[0])));
         nums.appendChild(c);
