@@ -702,7 +702,7 @@
     var code = grpCode(tr); if (!code) return;
     var it = grpLoad()[code], g = it ? it.g : '';
     var inp = document.createElement('input');
-    inp.type = 'text'; inp.className = 'e360x-grp'; inp.placeholder = 'Nhóm'; inp.maxLength = 12;
+    inp.type = 'text'; inp.className = 'e360x-grp'; inp.placeholder = '+ Nhóm'; inp.maxLength = 12;
     inp.title = 'Nhập nhóm rồi nhấn Enter: SV cùng nhóm sẽ được xếp cạnh nhau';
     inp.value = g;
     td.appendChild(inp);
