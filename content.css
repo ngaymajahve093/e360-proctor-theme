@@ -1236,3 +1236,4 @@ html.e360x-on:not(#e360x) .content-header-big #btnRefresh { display: none !impor
 html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
 html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act .btn { height: 32px; line-height: 1 !important; font-size: 13.5px !important; }
 html.e360x-on:not(#e360x) .datatable-menu-title .e360x-menu-act { order: 99; }
+html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act { float: right; margin: -4px 0 -4px 12px; }

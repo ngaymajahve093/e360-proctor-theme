@@ -1171,11 +1171,14 @@
     if (n || always) b.dataset.n = '−' + nsFmt(n); else delete b.dataset.n;
     b.title = 'Tổng điểm khen / chê';
   }
-  // Nút Xếp hạng + Quay chọn SV đưa xuống dòng "Bạn đang ở mục ..." (cùng hàng menu), canh phải
+  // Nút Xếp hạng + Quay chọn SV đưa vào hàng tiêu đề cột (ô Nhận xét), canh phải
   function moveActBtns() {
-    var host = document.querySelector('#checkInTable_wrapper .datatable-menu-title'); if (!host) return;
+    var host = document.querySelectorAll('#checkInTable thead th')[10]; if (!host) return;   // cùng hàng tiêu đề cột, ô Nhận xét
     var box = host.querySelector('.e360x-menu-act');
-    if (!box) { box = document.createElement('span'); box.className = 'e360x-menu-act'; host.appendChild(box); }
+    if (!box) {
+      box = document.createElement('span'); box.className = 'e360x-menu-act'; host.appendChild(box);
+      ['click', 'mousedown'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.stopPropagation(); }); });   // không kích hoạt sắp xếp cột
+    }
     ['e360x-rank-btn', 'e360x-pick-btn'].forEach(function (id) { var b = document.getElementById(id); if (b && b.parentNode !== box) box.appendChild(b); });
   }
   function nsRefresh() {
