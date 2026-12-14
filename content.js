@@ -546,7 +546,19 @@
         td.insertAdjacentElement('afterend', c);
         tr.setAttribute('data-e360x-k', [m[1], m[2], m[3], m[4]].join('\u0001'));
       });
-      gtCells();
+      gtCells(); actMerge();
+    }
+    // Nút "Vào ca thi"/"Nhận ca" chuyển vào chung cột Ghi chú (cột nút cuối ẩn đi)
+    function actMerge() {
+      var hr = t.querySelector('thead tr'); if (hr && hr.lastElementChild) hr.lastElementChild.classList.add('e360x-act-h');
+      t.querySelectorAll('tbody > tr[data-e360x-k]').forEach(function (tr) {
+        var last = tr.lastElementChild, note = last && last.previousElementSibling;
+        if (!note || last === note || !last.children.length) return;
+        last.classList.add('e360x-act-h');
+        var box = note.querySelector('.e360x-act');
+        if (!box) { box = document.createElement('div'); box.className = 'e360x-act'; note.appendChild(box); note.classList.add('e360x-note'); }
+        while (last.firstChild) box.appendChild(last.firstChild);
+      });
     }
     // 2 cột GT1, GT2 (từ GV) chèn sau cột Phòng
     function gtCells() {

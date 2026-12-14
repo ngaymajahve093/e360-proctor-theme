@@ -1268,3 +1268,8 @@ html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(4)
 /* Trang Ca thi: bỏ độ rộng cột cố định của bảng (lệch do chèn cột) -> Mã môn gọn, Tên môn rộng */
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > thead > tr > th { width: auto !important; }
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > thead > tr > th:nth-child(7) { width: 32% !important; }
+/* Trang Ca thi: nút Vào ca thi / Nhận ca nằm chung cột Ghi chú */
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc .e360x-act-h { display: none !important; }
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc td.e360x-note { text-align: left !important; }
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc td.e360x-note .e360x-act { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; margin-top: 2px; white-space: nowrap; }
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc td.e360x-note .e360x-act:first-child { margin-top: 0; }
