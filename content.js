@@ -1,0 +1,727 @@
+// E360 Proctor - Giao diện mới. Chỉ đổi trình bày, không đụng vào chức năng của trang.
+(function () {
+  'use strict';
+  var KEY = 'e360x-off';
+  var root = document.documentElement;
+  var IN_FRAME = window !== window.top;
+  // Trang Nhập điểm mở bên trong panel trượt (iframe tên e360x-score): ẩn khung trang, chỉ giữ nội dung.
+  var EMBED = IN_FRAME && window.name === 'e360x-score';
+  if (IN_FRAME && !EMBED) return; // iframe khác của trang: không đụng tới
+  if (EMBED) root.classList.add('e360x-embed');
+
+  // Ảnh SV (file.poly.edu.vn) hay lỗi tạm thời (Chrome báo ERR_BLOCKED_BY_ORB khi máy chủ trả lỗi thay vì ảnh).
+  // Ảnh lỗi: hiện hình người mặc định ngay, tải lại NGẦM bằng Image() riêng (không đụng ảnh trên trang),
+  // gom lại và chỉ thay lên trang MỘT LẦN khi các ảnh đang chờ đã xong (hoặc sau tối đa 12 giây từ ảnh đầu tiên tải được).
+  // Máy chủ ảnh hay lỗi khi bị gọi nhiều ảnh cùng lúc -> tải lại NGẦM lần lượt TỪNG ảnh (hàng đợi), thử lại không giới hạn với giãn cách tăng dần
+  var IMG_DELAYS = [800, 2000, 4000, 8000, 15000, 30000];
+  var imgPending = new Map();  // src -> { imgs: [], state: 'wait' | 'ok', n: số lần thử }
+  var imgQueue = [], imgBusy = false, imgFlushTimer = null;
+  function imgFlush() {
+    clearTimeout(imgFlushTimer); imgFlushTimer = null;
+    imgPending.forEach(function (job, src) {
+      if (job.state !== 'ok') return;
+      job.imgs.forEach(function (img) {
+        img.dataset.e360xApply = '1';
+        img.removeAttribute('src');
+        img.setAttribute('src', src);   // lấy từ bộ nhớ đệm vừa tải ngầm
+        img.classList.remove('e360x-noimg');
+      });
+      imgPending.delete(src);
+    });
+  }
+  function imgCheckDone() {
+    var waiting = false, anyOk = false;
+    imgPending.forEach(function (job) { if (job.state === 'wait') waiting = true; else anyOk = true; });
+    if (!anyOk) return;
+    if (!waiting) imgFlush();
+    else if (!imgFlushTimer) imgFlushTimer = setTimeout(imgFlush, 10000);
+  }
+  function imgPump() {
+    if (imgBusy || !imgQueue.length) return;
+    var src = imgQueue.shift(), job = imgPending.get(src);
+    if (!job || job.state === 'ok') return imgPump();
+    imgBusy = true;
+    var probe = new Image(), done = false;
+    function finish(ok) {
+      if (done) return; done = true; imgBusy = false;
+      if (ok) { job.state = 'ok'; imgCheckDone(); }
+      else {
+        var d = IMG_DELAYS[Math.min(job.n, IMG_DELAYS.length - 1)]; job.n++;
+        setTimeout(function () { imgQueue.push(src); imgPump(); }, d + Math.random() * 500);
+      }
+      setTimeout(imgPump, 120);   // nghỉ một chút giữa các ảnh
+    }
+    probe.onload = function () { finish(!!probe.naturalWidth); };
+    probe.onerror = function () { finish(false); };
+    setTimeout(function () { finish(false); }, 15000);
+    probe.src = src;
+  }
+  function queueBrokenImg(img) {
+    var src = img && img.getAttribute('src');
+    if (!src) return;
+    img.classList.add('e360x-noimg');
+    // Đã thay 2 lần mà vẫn lỗi: thôi, giữ hình mặc định
+    if (img.dataset.e360xApply === '1' && img.dataset.e360xFailedAgain) return;
+    if (img.dataset.e360xApply === '1') img.dataset.e360xFailedAgain = '1';
+    var job = imgPending.get(src);
+    if (job) { if (job.imgs.indexOf(img) < 0) job.imgs.push(img); if (job.state === 'ok') imgCheckDone(); return; }
+    imgPending.set(src, { imgs: [img], state: 'wait', n: 0 });
+    imgQueue.push(src);
+    setTimeout(imgPump, IMG_DELAYS[0]);
+  }
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.closest && t.closest('.content, .content-wrapper')) queueBrokenImg(t);
+  }, true);
+  function retryBrokenNow() {
+    document.querySelectorAll('.content img').forEach(function (img) {
+      if (img.complete && !img.naturalWidth && img.getAttribute('src')) queueBrokenImg(img);
+    });
+  }
+
+  // Đang lăn chuột: tạm tắt hiệu ứng rê chuột để Chrome không phải vẽ lại các dòng chạy qua dưới con trỏ
+  var scrollTimer = null;
+  window.addEventListener('scroll', function () {
+    if (!scrollTimer) root.classList.add('e360x-scrolling');
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function () { scrollTimer = null; root.classList.remove('e360x-scrolling'); }, 140);
+  }, { passive: true });
+
+  function isOn() { return localStorage.getItem(KEY) !== '1'; }
+  function apply() { root.classList.toggle('e360x-on', isOn()); updateBtn(); }
+
+  // Áp dụng ngay từ document_start để không bị nháy giao diện cũ
+  apply();
+
+  function toggle() {
+    if (isOn()) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY);
+    apply();
+  }
+
+  var btn;
+  function updateBtn() {
+    if (!btn) return;
+    var on = isOn();
+    btn.textContent = on ? '◐ Giao diện gốc' : '◑ Giao diện mới';
+    btn.title = (on ? 'Quay lại giao diện gốc' : 'Bật giao diện mới') + ' (Alt+T)';
+  }
+
+  // Xử lý theo từng dòng bảng (chỉ dòng mới/đổi) để không quét lại cả trang mỗi lần DOM đổi.
+  //  - data-label cho ô bảng (hiển thị dạng thẻ trên màn hình hẹp)
+  //  - đánh dấu dòng có nút thao tác (ca đang mở) / dòng đang chờ
+  //  - trang CheckIn: gói radio + chữ vào span để căn hàng và tô lựa chọn đang chọn (input giữ nguyên)
+  var headCache = new WeakMap();
+  function headsOf(t) {
+    var h = headCache.get(t);
+    if (!h || !h.length) {
+      h = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      headCache.set(t, h);
+    }
+    return h;
+  }
+  function processRow(tr) {
+    var t = tr.closest('table');
+    if (!t || !tr.parentNode || tr.parentNode.tagName !== 'TBODY') return;
+    var heads = headsOf(t);
+    for (var i = 0; i < tr.children.length; i++) {
+      var td = tr.children[i];
+      if (heads[i] && !td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i]);
+    }
+    // Mã SV: "PD13860 <br> USB:02" -> một dòng "PD13860 · USB:02"
+    var codeTd = tr.parentNode && tr.parentNode.parentNode && tr.parentNode.parentNode.id === 'checkInTable' && tr.children[2];
+    if (codeTd && !codeTd.dataset.e360xCode) {
+      codeTd.dataset.e360xCode = '1';
+      codeTd.querySelectorAll('br').forEach(function (br) { var s = document.createElement('span'); s.className = 'e360x-sep'; s.textContent = ' · '; br.replaceWith(s); });
+    }
+    var ready = !!tr.querySelector('a.btn, button.btn');
+    tr.classList.toggle('e360x-ready', ready);
+    var warn = tr.querySelector('.lbl-warning');
+    tr.classList.toggle('e360x-wait', !ready && !!warn);
+    // Ẩn dòng trống (br) trước nhãn "Chưa đến giờ..." trùng lặp ở cột 2
+    if (warn && warn.previousElementSibling && warn.previousElementSibling.tagName === 'BR') warn.previousElementSibling.classList.add('e360x-hide');
+    if (t.id === 'checkInTable') {
+      tr.querySelectorAll('input[type=radio]').forEach(function (r) {
+        if (r.parentNode.classList && r.parentNode.classList.contains('e360x-opt')) return;
+        var txt = r.nextSibling;
+        if (!txt || txt.nodeType !== 3 || !txt.textContent.trim()) return;
+        var s = document.createElement('span');
+        s.className = 'e360x-opt';
+        r.parentNode.insertBefore(s, r);
+        s.appendChild(r);
+        s.appendChild(txt);
+      });
+      // Thời gian điểm danh (chữ đứng đầu ô "Ghi chú điểm danh") -> span nhỏ để định dạng
+      var noteTd = tr.children[8];
+      if (noteTd && !noteTd.querySelector('.e360x-ts')) {
+        var first = noteTd.firstChild;
+        while (first && first.nodeType === 3 && !first.textContent.trim()) first = first.nextSibling;
+        if (first && first.nodeType === 3) {
+          var ts = document.createElement('span');
+          ts.className = 'e360x-ts';
+          noteTd.insertBefore(ts, first);
+          ts.appendChild(first);
+        }
+      }
+      // Gói nội dung ô vào 1 khung flex để sắp hàng: [thời gian] [ô nhập] [ghi chú nhanh...] / [Xóa ghi chú][Lưu][Đã lưu]
+      if (noteTd && !noteTd.querySelector('.e360x-note')) {
+        var box = document.createElement('div');
+        box.className = 'e360x-note';
+        while (noteTd.firstChild) box.appendChild(noteTd.firstChild);
+        noteTd.appendChild(box);
+      }
+      markRow(tr);
+    }
+  }
+  function processAll() {
+    document.querySelectorAll('.content table tbody > tr').forEach(processRow);
+  }
+
+  // Trang CheckIn: đo chiều cao thanh trên cố định để đẩy nội dung xuống đúng.
+  function measureHeader() {
+    var h = document.querySelector('.content-header-big');
+    root.classList.toggle('e360x-bighdr', !!h);
+    if (h) root.style.setProperty('--x-bighdr', h.offsetHeight + 'px');
+  }
+
+  function markRow(tr) {
+    var absent = false, late = false;
+    tr.querySelectorAll('.e360x-opt').forEach(function (s) {
+      var r = s.querySelector('input');
+      s.classList.toggle('is-on', !!(r && r.checked));
+      var k = s.textContent.trim().toLowerCase();
+      if (!s.dataset.k) {
+        s.dataset.k = k.indexOf('có mặt') === 0 ? 'present' : k.indexOf('vắng') === 0 ? 'absent' :
+          k.indexOf('đến muộn') === 0 ? 'late' : k.indexOf('xóa') === 0 ? 'clear' : 'note';
+        s.title = s.textContent.trim();
+      }
+      if (r && r.checked) {
+        if (k.indexOf('vắng') === 0) absent = true;
+        if (k.indexOf('đến muộn') === 0) late = true;
+      }
+    });
+    tr.classList.toggle('e360x-absent', absent);
+    tr.classList.toggle('e360x-late', late);
+  }
+
+  // ===== Panel nhập điểm trượt từ phải (thay cho mở tab mới) =====
+  var panel, frame, panelTitle, panelRow;
+  function buildPanel() {
+    panel = document.createElement('div');
+    panel.id = 'e360x-panel';
+    panel.innerHTML =
+      '<div class="e360x-panel-backdrop"></div>' +
+      '<aside class="e360x-panel-box" role="dialog" aria-label="Nhập điểm">' +
+      '<header class="e360x-panel-head">' +
+      '<div class="e360x-panel-title"></div>' +
+      '<span class="e360x-panel-keys"><kbd>Alt</kbd>+<kbd>Enter</kbd> lưu · <kbd>Enter</kbd> đóng thông báo</span>' +
+      '<a class="e360x-panel-newtab" target="_blank" title="Mở trong tab mới">↗ Tab mới</a>' +
+      '<button type="button" class="e360x-panel-close" title="Đóng (Esc)">✕</button>' +
+      '</header>' +
+      '<iframe name="e360x-score" class="e360x-panel-frame"></iframe>' +
+      '</aside>';
+    document.body.appendChild(panel);
+    frame = panel.querySelector('iframe');
+    panelTitle = panel.querySelector('.e360x-panel-title');
+    panel.querySelector('.e360x-panel-backdrop').addEventListener('click', closePanel);
+    panel.querySelector('.e360x-panel-close').addEventListener('click', closePanel);
+    panel.querySelector('.e360x-panel-newtab').addEventListener('click', closePanel);
+    frame.addEventListener('load', function () {
+      if (frame.getAttribute('src') && frame.getAttribute('src') !== 'about:blank') {
+        panel.classList.remove('is-loading');
+        // Đặt con trỏ vào ô điểm đầu tiên còn trống để gõ ngay (phím tắt hoạt động trong khung này)
+        try {
+          var d = frame.contentDocument, inputs = d.querySelectorAll('.score-input'), target = inputs[0];
+          for (var i = 0; i < inputs.length; i++) { if (!inputs[i].value.trim()) { target = inputs[i]; break; } }
+          frame.contentWindow.focus();
+          if (target) { target.focus(); target.select(); }
+        } catch (err) { /* khác nguồn: bỏ qua */ }
+      }
+    });
+  }
+  function openPanel(id, tr) {
+    if (!panel) buildPanel();
+    var url = '/Proctor/InputScore?sssID=' + encodeURIComponent(id);
+    panelRow = tr || null;
+    var name = '';
+    if (tr && tr.children.length > 3) {
+      name = (tr.children[3].innerText || '').trim() + ' · ' + (tr.children[2].innerText || '').trim().split(/\s+/)[0];
+    }
+    panelTitle.innerHTML = '<b>Nhập điểm</b><span></span>';
+    panelTitle.querySelector('span').textContent = name;
+    panel.querySelector('.e360x-panel-newtab').href = url;
+    panel.classList.add('is-loading');
+    frame.src = 'about:blank';
+    // Trượt panel trước, tải trang nhập điểm sau khi trượt xong để hiệu ứng không bị giật
+    void panel.offsetWidth;
+    panel.classList.add('is-open');
+    clearTimeout(openPanel.t);
+    openPanel.t = setTimeout(function () { if (panel.classList.contains('is-open')) frame.src = url; }, 260);
+    document.documentElement.classList.add('e360x-panel-open');
+  }
+  function closePanel() {
+    if (!panel || !panel.classList.contains('is-open')) return;
+    panel.classList.remove('is-open');
+    document.documentElement.classList.remove('e360x-panel-open');
+    setTimeout(function () { if (!panel.classList.contains('is-open')) frame.src = 'about:blank'; }, 300);
+    // Tải lại điểm của dòng vừa nhập (nút "Tải lại điểm" có sẵn của trang, chỉ đọc dữ liệu)
+    if (panelRow) {
+      var r = panelRow.querySelector('[onclick*="RefreshScore("]');
+      if (r) r.click();
+    }
+  }
+  // ===== Màu nhấn theo Theme chọn ở bảng màu của trang (trang tự lưu lựa chọn vào localStorage "skin") =====
+  var SKINS = { blue: ['#3c8dbc', '#367fa9'], black: ['#222222', '#111111'], purple: ['#605ca8', '#555299'], green: ['#00a65a', '#008d4c'],
+    red: ['#dd4b39', '#d33724'], yellow: ['#f39c12', '#db8b0b'], orange: ['#f08a24', '#c95f16'], coffee: ['#7b4f35', '#5b3a29'], pink: ['#b24578', '#8e245f'] };
+  function applySkin() {
+    var b = document.body; if (!b) return;
+    var m = (b.className.match(/\bskin-([a-z]+)/) || [])[1] || ((localStorage.getItem('skin') || '').match(/skin-([a-z]+)/) || [])[1];
+    var c = m && SKINS[m];
+    if (!c) { root.style.removeProperty('--x-accent'); root.style.removeProperty('--x-accent-dark'); root.removeAttribute('data-e360x-skin'); return; }
+    root.style.setProperty('--x-accent', c[0]);
+    root.style.setProperty('--x-accent-dark', c[1]);
+    root.setAttribute('data-e360x-skin', m);
+  }
+  function setupSkin() {
+    applySkin();
+    if (document.body) new MutationObserver(applySkin).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('storage', function (e) { if (e.key === 'skin') applySkin(); });
+  }
+
+  // ===== Giao diện tiếng Việt: dịch các chữ tiếng Anh còn sót (ô chọn trạng thái, phân trang bảng) =====
+  var VI = { '--All--': '-- Tất cả --', 'Absent': 'Vắng mặt', 'Present': 'Có mặt', 'Late': 'Đến muộn', 'Not CheckOut': 'Chưa nộp bài', 'CheckOut': 'Đã nộp bài',
+    'Not Checkout': 'Chưa nộp bài', 'Checkout': 'Đã nộp bài', 'Previous': 'Trước', 'Next': 'Sau', 'No data available in table': 'Không có dữ liệu', 'Search:': 'Tìm:' };
+  function isVi() {
+    var l = document.querySelector('.e360-lang-btn.btn-warning, .e360-lang-btn.active');
+    if (l) return /VI/i.test(l.textContent);
+    return !/^en/i.test(document.documentElement.lang || '');
+  }
+  function translateVi() {
+    if (!isVi()) return;
+    document.querySelectorAll('select option, .dataTables_paginate a, .dataTables_paginate li > a, .dataTables_empty, .dataTables_filter label').forEach(function (el) {
+      el.childNodes.forEach(function (n) {
+        if (n.nodeType !== 3) return;
+        var t = n.textContent.trim();
+        if (VI[t]) n.textContent = n.textContent.replace(t, VI[t]);
+      });
+    });
+    document.querySelectorAll('.dataTables_length label, .dataTables_info').forEach(function (el) {
+      el.childNodes.forEach(function (n) {
+        if (n.nodeType !== 3) return;
+        n.textContent = n.textContent.replace(/^\s*Show\s*$/, 'Hiện ').replace(/^\s*entries\s*$/, ' dòng')
+          .replace(/Showing (\d+) to (\d+) of (\d+) entries/, 'Dòng $1–$2 / $3').replace(/\(filtered from (\d+) total entries\)/, '(lọc từ $1 dòng)');
+      });
+    });
+  }
+
+  // ===== Trang Yêu cầu: gom các nút yêu cầu có sẵn theo nhóm (giữ nguyên nút gốc, chỉ di chuyển trong khung cũ) =====
+  var REQ_GROUPS = [
+    { k: 'sv', t: 'Sinh viên', ic: '👤', re: /sinh viên/i },
+    { k: 'gt', t: 'Giám thị · Hội đồng thi', ic: '🧑‍🏫', re: /giám thị|hội đồng/i },
+    { k: 'ph', t: 'Phòng thi', ic: '🏫', re: /phòng/i }
+  ];
+  function setupRequestPage() {
+    var foot = document.querySelector('section.content .box-footer');
+    if (!foot || foot.dataset.e360xReq) return;
+    var btns = Array.prototype.filter.call(foot.querySelectorAll('a.btn, button.btn'), function (b) { return b.parentNode === foot; });
+    if (btns.length < 2) return;
+    foot.dataset.e360xReq = '1';
+    var head = document.createElement('div'); head.className = 'e360x-req-head'; head.textContent = 'Gửi nhanh yêu cầu';
+    var grid = document.createElement('div'); grid.className = 'e360x-req-grid';
+    var cols = {}, other = null;
+    REQ_GROUPS.forEach(function (g) {
+      var c = document.createElement('div'); c.className = 'e360x-req-col e360x-req-' + g.k;
+      c.innerHTML = '<div class="e360x-req-title"><span></span><b></b></div>';
+      c.querySelector('span').textContent = g.ic; c.querySelector('b').textContent = g.t;
+      cols[g.k] = c; grid.appendChild(c);
+    });
+    btns.forEach(function (b) {
+      var txt = b.textContent.trim(), g = null;
+      for (var i = 0; i < REQ_GROUPS.length; i++) if (REQ_GROUPS[i].re.test(txt)) { g = REQ_GROUPS[i]; break; }
+      var col = g ? cols[g.k] : (other || (other = (function () {
+        var c = document.createElement('div'); c.className = 'e360x-req-col'; c.innerHTML = '<div class="e360x-req-title"><span>•</span><b>Khác</b></div>'; grid.appendChild(c); return c;
+      })()));
+      b.title = txt;
+      col.appendChild(b);
+    });
+    Object.keys(cols).forEach(function (k) { if (cols[k].children.length < 2) cols[k].remove(); });
+    foot.appendChild(head);
+    foot.appendChild(grid);
+  }
+
+  // ===== Trang Lịch coi thi: tách "15/12/2026.AE21303.P1006.1" -> ngày / lớp / phòng / ca, nhóm theo ngày =====
+  var WD = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  function setupSchedulePage() {
+    var src = document.getElementById('scheduleTable');
+    if (!src || document.getElementById('e360x-sched')) return;
+    root.classList.add('e360x-sched-page');
+    var KEY_T = 'e360x-sched-time';
+    var bar = document.createElement('div'); bar.className = 'e360x-sched-bar';
+    bar.innerHTML = '<label class="e360x-switch"><input type="checkbox"><span></span> Hiện giờ bắt đầu / kết thúc</label><span class="e360x-sched-sum"></span>';
+    var chk = bar.querySelector('input');
+    chk.checked = localStorage.getItem(KEY_T) === '1';
+    var tbl = document.createElement('table'); tbl.id = 'e360x-sched'; tbl.className = 'e360x-sched';
+    function setTime() { tbl.classList.toggle('show-time', chk.checked); localStorage.setItem(KEY_T, chk.checked ? '1' : '0'); }
+    chk.addEventListener('change', setTime);
+    src.parentNode.insertBefore(bar, src);
+    src.parentNode.insertBefore(tbl, src);
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    function cellText(td) { return td ? (td.childNodes[0] && td.childNodes[0].nodeType === 3 ? td.childNodes[0].textContent : td.textContent).trim() : ''; }
+    function render() {
+      var rows = src.querySelectorAll('tbody > tr'), groups = [], map = {};
+      Array.prototype.forEach.call(rows, function (tr) {
+        var c = tr.children; if (c.length < 6) return;
+        var plan = cellText(c[1]);
+        var m = plan.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\.(.+)\.([^.]+)\.(\d+)$/);
+        var lbl = c[1].querySelector('.lbl-warning, .label');
+        var r = {
+          date: m ? m[1] + '/' + m[2] + '/' + m[3] : plan, d: m ? new Date(+m[3], +m[2] - 1, +m[1]) : null,
+          cls: m ? m[4] : '', room: (c[5].textContent.trim() || (m ? m[5] : '')), ca: m ? m[6] : '',
+          mon: c[2].textContent.trim(), bd: c[3].textContent.trim(), kt: c[4].textContent.trim(),
+          note: c[6] ? c[6].textContent.trim() : '', st: lbl ? lbl.textContent.trim() : '', plan: plan
+        };
+        if (!map[r.date]) { map[r.date] = { date: r.date, d: r.d, items: [] }; groups.push(map[r.date]); }
+        map[r.date].items.push(r);
+      });
+      var h = '<thead><tr><th class="c-ca">Ca</th><th>Lớp</th><th>Môn thi</th><th>Phòng</th><th class="c-t">Bắt đầu</th><th class="c-t">Kết thúc</th><th>Ghi chú</th></tr></thead>';
+      groups.forEach(function (g, gi) {
+        var diff = g.d ? Math.round((g.d - today) / 864e5) : null;
+        var tag = diff === 0 ? '<i class="tg tg-today">Hôm nay</i>' : diff === 1 ? '<i class="tg tg-next">Ngày mai</i>' : diff !== null && diff < 0 ? '<i class="tg tg-past">Đã qua</i>' : '';
+        h += '<tbody class="g ' + (gi % 2 ? 'g-odd' : 'g-even') + (diff === 0 ? ' g-today' : '') + (diff !== null && diff < 0 ? ' g-past' : '') + '">';
+        h += '<tr class="g-head"><td colspan="7"><b>' + esc(g.d ? WD[g.d.getDay()] : '') + '</b> <span class="g-date">' + esc(g.date) + '</span>' + tag + '<span class="g-count">' + g.items.length + ' ca</span></td></tr>';
+        g.items.sort(function (a, b) { return (+a.ca || 0) - (+b.ca || 0); }).forEach(function (r) {
+          h += '<tr title="' + esc(r.plan) + '"><td class="c-ca"><span class="ca">Ca ' + esc(r.ca) + '</span></td><td class="c-cls">' + esc(r.cls) + '</td><td>' + esc(r.mon) + '</td><td class="c-room">' + esc(r.room) +
+            '</td><td class="c-t">' + esc(r.bd) + '</td><td class="c-t">' + esc(r.kt) + '</td><td class="c-note">' + esc(r.note) + (r.st ? ' <span class="st">' + esc(r.st) + '</span>' : '') + '</td></tr>';
+        });
+        h += '</tbody>';
+      });
+      if (!groups.length) h += '<tbody><tr><td colspan="7" class="empty">Không có lịch coi thi.</td></tr></tbody>';
+      tbl.innerHTML = h;
+      var n = 0; groups.forEach(function (g) { n += g.items.length; });
+      bar.querySelector('.e360x-sched-sum').textContent = groups.length ? n + ' ca · ' + groups.length + ' ngày' : '';
+      setTime();
+    }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+    var t = 0;
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(render, 60); }).observe(src, { childList: true, subtree: true, characterData: true });
+    render();
+  }
+
+  // ===== Cập nhật: kiểm tra bản mới trên GitHub, hướng dẫn chép đè, nút tải lại tiện ích =====
+  function sendBg(msg) {
+    return new Promise(function (res) {
+      try { chrome.runtime.sendMessage(msg, function (r) { void chrome.runtime.lastError; res(r || { error: 'Không liên lạc được với tiện ích' }); }); }
+      catch (e) { res({ error: 'Tiện ích vừa được tải lại, hãy F5 trang' }); }
+    });
+  }
+  function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function setupUpdater() {
+    if (!window.chrome || !chrome.runtime || !chrome.runtime.sendMessage) return;
+    var pill = document.createElement('button');
+    pill.type = 'button'; pill.id = 'e360x-upd';
+    pill.title = 'Kiểm tra cập nhật tiện ích';
+    pill.textContent = '⟳';
+    document.body.appendChild(pill);
+    var info = null;
+    function show(r) {
+      info = r;
+      pill.classList.toggle('has-new', !!(r && r.hasUpdate));
+      pill.textContent = r && r.hasUpdate ? '⬆ Có bản ' + r.latest : '⟳';
+    }
+    pill.addEventListener('click', function () {
+      pill.textContent = '…';
+      sendBg({ type: 'e360x-check', force: true }).then(function (r) { show(r); openDialog(r); });
+    });
+    sendBg({ type: 'e360x-check' }).then(show);
+
+    function openDialog(r) {
+      var old = document.getElementById('e360x-upd-dlg'); if (old) old.remove();
+      var d = document.createElement('div'); d.id = 'e360x-upd-dlg';
+      var body;
+      if (r.error) body = '<h3>Không kiểm tra được</h3><p class="mut"></p><p>Bản đang dùng: <b>' + escH(r.current) + '</b></p>';
+      else if (!r.hasUpdate) body = '<h3>Đang dùng bản mới nhất</h3><p>Phiên bản <b>' + escH(r.current) + '</b>.</p>';
+      else body = '<h3>Có bản mới ' + escH(r.latest) + '</h3><p class="mut">Bạn đang dùng bản ' + escH(r.current) + '.</p>' +
+        '<pre class="notes"></pre>' +
+        '<ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
+        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol>';
+      d.innerHTML = '<div class="box">' + body + '<div class="acts">' +
+        (r.hasUpdate ? '<a class="b2" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b1 rl">Tải lại tiện ích</button>' : '<a class="b2" target="_blank" rel="noopener">Trang phát hành</a>') +
+        '<button type="button" class="b2 cl">Đóng</button></div></div>';
+      if (r.error) d.querySelector('.mut').textContent = r.error;
+      var n = d.querySelector('.notes'); if (n) { if (r.notes) n.textContent = r.notes; else n.remove(); }
+      d.querySelector('a.b2').href = r.hasUpdate ? r.zip : r.page;
+      d.querySelector('.cl').addEventListener('click', function () { d.remove(); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
+      var rl = d.querySelector('.rl');
+      if (rl) rl.addEventListener('click', function () {
+        rl.textContent = 'Đang tải lại…';
+        sendBg({ type: 'e360x-reload' }).then(function () { setTimeout(function () { location.reload(); }, 900); });
+      });
+      document.body.appendChild(d);
+    }
+  }
+
+  // Mã cho trang nhập điểm (sssID): lấy từ nút Nhập điểm; nếu đã ẩn (SV đã ký) thì lấy từ nút điểm danh (cùng mã)
+  function rowScoreId(tr) {
+    var el = tr && tr.querySelector('[onclick*="InputScore("], [onclick*="ChooseAnswerCheckIn("], [onclick*="RefreshSign("], [onclick*="SaveCheckOutContent("]');
+    var m = el && (el.getAttribute('onclick') || '').match(/\(\s*['"]?(\d+)/);
+    return m ? m[1] : '';
+  }
+  function hookInputScore() {
+    // Bắt ở pha capture để chặn onclick gốc (window.open sang tab mới)
+    document.addEventListener('click', function (e) {
+      if (!isOn() || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+      var el = e.target.closest && e.target.closest('[onclick*="InputScore("]');
+      var m = el && (el.getAttribute('onclick') || '').match(/InputScore\(\s*['"]?([\w-]+)/);
+      var tr = el && el.closest('tr');
+      // Bấm vào ô Họ tên SV cũng mở nhập điểm của SV đó
+      if (!m && e.target.closest) {
+        var nameTd = e.target.closest('#checkInTable > tbody > tr > td:nth-child(4)');
+        if (nameTd) { tr = nameTd.parentNode; m = [0, rowScoreId(tr)]; }
+      }
+      if (!m || !m[1]) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openPanel(m[1], tr);
+    }, true);
+    // Đúp chuột vào chỗ trống trong dòng SV -> mở nhập điểm
+    document.addEventListener('dblclick', function (e) {
+      if (!isOn() || !e.target.closest) return;
+      var tr = e.target.closest('#checkInTable > tbody > tr');
+      if (!tr || e.target.closest('input, textarea, select, button, a, label, .e360x-opt, i.fa, [onclick]')) return;
+      var id = rowScoreId(tr);
+      if (!id) return;
+      var sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+      openPanel(id, tr);
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePanel(); });
+    // Trang nhập điểm trong panel báo đã lưu xong và đã đóng hết thông báo -> đóng panel
+    window.addEventListener('message', function (e) {
+      if (e.origin === location.origin && e.data && e.data.type === 'e360x-score-saved') closePanel();
+    });
+  }
+
+  // ===== Trang Nhập điểm: phím tắt =====
+  //  Alt+Enter: bấm "Lưu điểm" (SaveAllScore của trang)
+  //  Enter: bấm nút chính của hộp thông báo đang mở (Xác nhận / Đóng); Esc: Hủy/Đóng
+  //  Lưu thành công + đóng hết thông báo -> báo trang cha đóng panel
+  function visibleModals() {
+    return Array.prototype.filter.call(document.querySelectorAll('.modal'), function (m) {
+      return m.classList.contains('in') || (m.style.display && m.style.display !== 'none' && m.offsetParent !== null);
+    });
+  }
+  function setupScoreHotkeys() {
+    var savedOk = false;
+    function maybeFinish() {
+      setTimeout(function () {
+        if (savedOk && !visibleModals().length) {
+          savedOk = false;
+          if (EMBED) window.parent.postMessage({ type: 'e360x-score-saved' }, location.origin);
+        }
+      }, 400);
+    }
+    // Ghi nhận khi hộp "thành công" được đóng (bằng Enter hay chuột đều được)
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.modal [data-role=ok], .modal [data-role=close], .modal [data-dismiss=modal]');
+      if (!b) return;
+      var m = b.closest('.modal');
+      if (m && /thành công/i.test(m.textContent || '')) savedOk = true;
+      maybeFinish();
+    }, true);
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || visibleModals().length) return; // hộp thông báo: setupModalKeys lo
+      if (e.altKey && !e.ctrlKey && !e.shiftKey) {
+        var save = document.querySelector('[onclick*="SaveAllScore"]');
+        if (save) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+          save.click();
+        }
+      }
+    }, true);
+  }
+
+  // ===== Trang CheckIn: dãy số máy kiểu Dock macOS + popup ảnh/tên/điểm SV =====
+  function rowForPc(n) {
+    var rows = document.querySelectorAll('#checkInTable > tbody > tr');
+    var re = new RegExp('USB\\s*:?\\s*0*' + n + '\\b', 'i');
+    for (var i = 0; i < rows.length; i++) {
+      var td = rows[i].children[2];
+      if (td && re.test(td.textContent)) return rows[i];
+    }
+    return null;
+  }
+  function setupDock() {
+    var box = document.getElementById('number-pc-container');
+    if (!box || box.dataset.e360xDock) return;
+    box.dataset.e360xDock = '1';
+    var peek = document.createElement('div');
+    peek.id = 'e360x-peek';
+    peek.innerHTML = '<div class="pk-img"><img alt=""></div><div class="pk-name"></div><div class="pk-meta"></div>';
+    document.body.appendChild(peek);
+    var pImg = peek.querySelector('img'), pName = peek.querySelector('.pk-name'), pMeta = peek.querySelector('.pk-meta');
+    var items = [], mx = null, raf = 0, current = null;
+    function collect() { items = Array.prototype.slice.call(box.querySelectorAll('a.circle')); }
+    function frame() {
+      raf = 0;
+      if (!items.length) collect();
+      var n = items.length, i;
+      if (!n) return;
+      // Tâm gốc từng nút (offsetLeft không bị ảnh hưởng bởi transform) -> không bị "rung" do phản hồi vòng
+      var bx = box.getBoundingClientRect().left, x = mx === null ? null : mx - bx;
+      var sc = new Array(n), w = items[0].offsetWidth || 34, k = -1, best = 1e9;
+      for (i = 0; i < n; i++) {
+        var cx = items[i].offsetLeft + items[i].offsetWidth / 2;
+        var d = x === null ? 1e9 : Math.abs(x - cx);
+        // hàng bị xuống dòng: chỉ phóng to nút cùng hàng với nút gần chuột nhất
+        sc[i] = 1;
+        if (d < best) { best = d; k = i; }
+      }
+      // Nút đang rê: to hẳn; 2 nút kề bên: to hơn một chút; còn lại giữ nguyên
+      if (x !== null && k >= 0) {
+        sc[k] = 1.7;
+        for (i = Math.max(0, k - 2); i <= Math.min(n - 1, k + 2); i++) {
+          if (i === k || items[i].offsetTop !== items[k].offsetTop) continue;
+          sc[i] = Math.abs(i - k) === 1 ? 1.15 : 1.05;
+        }
+      }
+      for (i = 0; i < n; i++) {
+        var shift = 0, j;
+        if (k >= 0 && i !== k && items[i].offsetTop === items[k].offsetTop) {
+          // đẩy các nút hai bên ra để nhường chỗ cho nút được phóng to (giống Dock)
+          var dir = i < k ? -1 : 1, a = Math.min(i, k), b = Math.max(i, k);
+          shift = (sc[k] - 1) * w / 2 + (sc[i] - 1) * w / 2;
+          for (j = a + 1; j < b; j++) shift += (sc[j] - 1) * w;
+          shift *= dir;
+        }
+        var s = sc[i];
+        if (s === 1 && !shift) items[i].style.removeProperty('transform');
+        else items[i].style.setProperty('transform', 'translateX(' + shift.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')', 'important');
+        items[i].style.zIndex = i === k && x !== null ? 3 : '';
+        items[i].classList.toggle('e360x-hot', i === k && x !== null);
+      }
+    }
+    function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+    function showPeek(a) {
+      if (current === a) return;
+      current = a;
+      var n = parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10);
+      var tr = rowForPc(n);
+      if (!tr) { peek.classList.remove('is-on'); return; }
+      var img = tr.querySelector('.imgAvatar');
+      var src = img && img.naturalWidth ? img.currentSrc || img.src : '';
+      peek.classList.toggle('no-img', !src);
+      if (src) pImg.src = src; else pImg.removeAttribute('src');
+      var name = (tr.children[3] && tr.children[3].innerText || '').trim();
+      var mssv = ((tr.children[2] && tr.children[2].textContent || '').match(/[A-Za-z]{2}\d+/) || [''])[0];
+      var score = (tr.children[9] && tr.children[9].innerText.match(/ASM\s*:\s*([^\s🔄]+)/i) || [])[1] || 'N/A';
+      var att = tr.querySelector('.e360x-opt.is-on[data-k]:not([data-k=note]):not([data-k=clear])');
+      pName.textContent = name;
+      pMeta.innerHTML = '';
+      var m1 = document.createElement('span'); m1.textContent = 'Máy ' + n + ' · ' + mssv;
+      var m2 = document.createElement('b'); m2.textContent = 'Điểm: ' + score;
+      m2.className = score === 'N/A' ? 'pk-na' : 'pk-ok';
+      pMeta.appendChild(m1); pMeta.appendChild(m2);
+      var sign = (a.getAttribute('data-title') || '').match(/Ký\s*(\d+)\s*\/\s*(\d+)/);
+      if (sign) { var m4 = document.createElement('span'); m4.className = 'pk-sign' + (sign[1] === '0' ? ' pk-nosign' : ''); m4.textContent = 'Ký ' + sign[1] + '/' + sign[2]; pMeta.appendChild(m4); }
+      if (att) { var m3 = document.createElement('i'); m3.textContent = att.textContent.trim(); m3.className = 'pk-att pk-' + att.dataset.k; pMeta.appendChild(m3); }
+      var r = a.getBoundingClientRect();
+      var left = Math.min(window.innerWidth - 190, Math.max(10, r.left + r.width / 2 - 90));
+      peek.style.left = left + 'px';
+      peek.style.top = (r.bottom + 14) + 'px';
+      peek.classList.add('is-on');
+    }
+    box.addEventListener('mousemove', function (e) {
+      mx = e.clientX; schedule();
+      var a = e.target.closest && e.target.closest('a.circle');
+      if (a) showPeek(a);
+    });
+    box.addEventListener('mouseleave', function () {
+      mx = null; current = null; schedule();
+      peek.classList.remove('is-on');
+    });
+    new MutationObserver(function () { items = []; }).observe(box, { childList: true });
+  }
+
+  // ===== Mọi trang: hộp thông báo/xác nhận đang mở -> Enter = đồng ý (nút chính), Esc = hủy/đóng =====
+  function setupModalKeys() {
+    window.addEventListener('keydown', function (e) {
+      if ((e.key !== 'Enter' && e.key !== 'Escape') || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing) return;
+      var modals = visibleModals();
+      if (!modals.length) return;
+      var top = modals[modals.length - 1];
+      // Đang gõ trong ô nhập của chính hộp đó (form) thì để Enter hoạt động bình thường
+      var a = document.activeElement;
+      if (e.key === 'Enter' && a && top.contains(a) && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|number|search|email|tel|password)?$/i.test(a.type)) || a.isContentEditable)) return;
+      var btn = e.key === 'Enter'
+        ? top.querySelector('[data-role=ok], .modal-footer .btn-primary, .modal-footer .btn-success, .modal-footer .btn-danger')
+        : top.querySelector('[data-role=cancel], [data-role=close], [data-dismiss=modal], .modal-header .close');
+      if (!btn) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      btn.click();
+    }, true);
+  }
+
+  function init() {
+    setupModalKeys();
+    setupSkin();
+    if (/\/InputScore/i.test(location.pathname)) setupScoreHotkeys();
+    retryBrokenNow();
+    window.addEventListener('load', retryBrokenNow);
+    if (EMBED) return; // trong panel: chỉ cần CSS
+    hookInputScore();
+    document.addEventListener('change', function (e) {
+      if (e.target && e.target.type === 'radio') {
+        var tr = e.target.closest('#checkInTable tbody tr');
+        if (tr) markRow(tr);
+      }
+    });
+    setupDock();
+    translateVi();
+    var trT = 0;
+    new MutationObserver(function () { clearTimeout(trT); trT = setTimeout(translateVi, 80); }).observe(document.body, { childList: true, subtree: true });
+    if (/ProctorRequest/i.test(location.pathname)) setupRequestPage();
+    if (/\/Proctor\/Schedule/i.test(location.pathname)) setupSchedulePage();
+    var hdr = document.querySelector('.content-header-big');
+    if (hdr && window.ResizeObserver) new ResizeObserver(measureHeader).observe(hdr);
+    measureHeader();
+
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'e360x-toggle';
+    btn.addEventListener('click', toggle);
+    document.body.appendChild(btn);
+    updateBtn();
+    setupUpdater();
+
+    document.addEventListener('keydown', function (e) {
+      if (e.altKey && !e.ctrlKey && !e.shiftKey && (e.key === 't' || e.key === 'T')) { e.preventDefault(); toggle(); }
+    });
+
+    processAll();
+    var queue = new Set(), scheduled = false;
+    function flush() {
+      scheduled = false;
+      var rows = Array.from(queue); queue.clear();
+      rows.forEach(function (tr) { if (tr.isConnected) processRow(tr); });
+    }
+    new MutationObserver(function (recs) {
+      for (var i = 0; i < recs.length; i++) {
+        var rec = recs[i], tg = rec.target;
+        if (tg.closest && tg.closest('#e360x-panel, #e360x-toggle, .checkin-window-panel')) continue;
+        var tr = tg.closest && tg.closest('tr');
+        if (tr) queue.add(tr);
+        rec.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.tagName === 'TR') queue.add(n);
+          else if (n.tagName === 'TABLE' || n.tagName === 'TBODY' || n.firstElementChild) {
+            n.querySelectorAll('tbody > tr').forEach(function (r) { queue.add(r); });
+          }
+        });
+      }
+      if (queue.size && !scheduled) { scheduled = true; requestAnimationFrame(flush); }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

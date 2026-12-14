@@ -1,0 +1,20 @@
+E360 PROCTOR - GIAO DIỆN MỚI (phiên bản 1.14.0)
+
+CÁCH CÀI (Chrome / Edge / Cốc Cốc):
+1. Giải nén file zip ra một thư mục cố định (ví dụ: Documents\E360-Proctor-Theme). Đừng xóa thư mục này sau khi cài.
+2. Mở trình duyệt, gõ vào thanh địa chỉ: chrome://extensions  (Edge: edge://extensions)
+3. Bật "Chế độ dành cho nhà phát triển" (Developer mode) ở góc phải trên.
+4. Bấm "Tải tiện ích đã giải nén" (Load unpacked) -> chọn thư mục vừa giải nén (thư mục có file manifest.json).
+5. Mở/tải lại (F5) trang https://e360.poly.edu.vn/Proctor/Index
+
+SỬ DỤNG:
+- Nút "Giao diện gốc / Giao diện mới" góc phải dưới, hoặc Alt+T: bật/tắt giao diện.
+- Bấm "Nhập điểm", bấm tên SV hoặc đúp chuột vào dòng SV: mở bảng nhập điểm trượt từ phải.
+- Trong bảng nhập điểm: Alt+Enter lưu điểm; Enter = đồng ý/đóng thông báo; Esc = hủy/đóng.
+
+CẬP NHẬT BẢN MỚI: chép đè các file mới vào thư mục cũ -> vào chrome://extensions bấm nút tải lại (↻) -> F5 trang e360.
+
+CẬP NHẬT TỰ ĐỘNG (từ bản 1.14.0):
+- Khi có bản mới, góc phải dưới trang e360 hiện nút xanh "Có bản x.y.z". Bấm vào để xem hướng dẫn.
+- Cách nhanh: mở thư mục cài tiện ích, chạy file CapNhat.bat (tự tải bản mới từ GitHub và chép đè), rồi quay lại trang e360 bấm "Tải lại tiện ích".
+- Nút tròn ⟳ (phía trên nút Giao diện gốc) để tự kiểm tra cập nhật bất cứ lúc nào.

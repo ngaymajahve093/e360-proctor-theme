@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Giao diện gọn cho trang coi thi e360 (không chính thức)",
+  "version": "1.14.0",
+  "description": "Tiện ích không chính thức: làm gọn giao diện trang coi thi e360, thêm bảng nhập điểm trượt và phím tắt. Không thu thập dữ liệu.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://e360.poly.edu.vn/Proctor/*",
+        "https://e360.poly.edu.vn/proctor/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "short_name": "Coi thi e360 gọn",
+  "background": {
+    "service_worker": "bg.js"
+  },
+  "permissions": [
+    "storage"
+  ]
+}
