@@ -12,6 +12,50 @@
   if (/ProctorRequest/i.test(location.pathname)) root.classList.add('e360x-p-req');
   if (/\/Proctor\/Schedule/i.test(location.pathname)) root.classList.add('e360x-sched-page');
 
+  // ===== Chuyển menu: hiệu ứng trượt mượt giữa các trang (View Transitions giữa 2 trang, Chrome 126+) =====
+  // Ô menu đang chọn trượt tới mục mới, nội dung trang trượt theo hướng đi lên/xuống của menu.
+  if (!EMBED) (function () {
+    var st = document.createElement('style'); st.id = 'e360x-vt';
+    st.textContent =
+      '@view-transition { navigation: auto; }' +
+      'html.e360x-on .main-sidebar .sidebar-menu > li.active { view-transition-name: e360x-menu; }' +
+      'html.e360x-on .main-header { view-transition-name: e360x-header; }' +
+      'html.e360x-on .main-sidebar { view-transition-name: e360x-side; }' +
+      'html.e360x-on .content-wrapper { view-transition-name: e360x-main; }' +
+      '::view-transition-old(root), ::view-transition-new(root) { animation: none; }' +
+      '::view-transition-old(e360x-header), ::view-transition-new(e360x-header), ::view-transition-old(e360x-side), ::view-transition-new(e360x-side) { animation: none; }' +
+      '::view-transition-group(e360x-menu) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }' +
+      '::view-transition-old(e360x-menu), ::view-transition-new(e360x-menu) { animation-duration: .45s; }' +
+      '::view-transition-group(e360x-main) { animation-duration: .45s; }' +
+      '::view-transition-old(e360x-main) { animation: e360x-vt-out .3s cubic-bezier(.4,0,.2,1) both; }' +
+      '::view-transition-new(e360x-main) { animation: e360x-vt-in .45s cubic-bezier(.2,.8,.2,1) both; }' +
+      'html:active-view-transition-type(e360x-up)::view-transition-old(e360x-main) { animation-name: e360x-vt-out-up; }' +
+      'html:active-view-transition-type(e360x-up)::view-transition-new(e360x-main) { animation-name: e360x-vt-in-up; }' +
+      '@keyframes e360x-vt-out { to { opacity: 0; transform: translateY(-36px); } }' +
+      '@keyframes e360x-vt-in { from { opacity: 0; transform: translateY(56px); } }' +
+      '@keyframes e360x-vt-out-up { to { opacity: 0; transform: translateY(36px); } }' +
+      '@keyframes e360x-vt-in-up { from { opacity: 0; transform: translateY(-56px); } }' +
+      '@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }';
+    (document.head || root).appendChild(st);
+    function menuIndex() {
+      var lis = document.querySelectorAll('.main-sidebar .sidebar-menu > li');
+      for (var i = 0; i < lis.length; i++) if (lis[i].classList.contains('active')) return i;
+      return -1;
+    }
+    // Trang cũ: nhớ vị trí menu đang chọn. Trang mới: so sánh để biết đi xuống hay đi lên.
+    window.addEventListener('pageswap', function (e) {
+      if (!e.viewTransition) return;
+      try { sessionStorage.setItem('e360x-mi', String(menuIndex())); } catch (x) {}
+    });
+    window.addEventListener('pagereveal', function (e) {
+      if (!e.viewTransition) return;
+      if (!root.classList.contains('e360x-on')) { e.viewTransition.skipTransition(); return; }
+      var from = -1; try { from = parseInt(sessionStorage.getItem('e360x-mi'), 10); } catch (x) {}
+      var to = menuIndex();
+      if (from >= 0 && to >= 0 && to < from && e.viewTransition.types) e.viewTransition.types.add('e360x-up');
+    });
+  })();
+
   // ===== Ảnh sinh viên (file.poly.edu.vn) =====
   // Lý do ảnh chậm: (1) máy chủ mất 1-3 giây cho MỖI ảnh; (2) gọi nhiều ảnh cùng lúc là máy chủ từ chối hết, rồi chặn cả một lúc;
   // (3) link ảnh có timestamp + checksum đổi mỗi lần tải trang nên trình duyệt không bao giờ dùng lại ảnh đã tải.
