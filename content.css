@@ -1150,3 +1150,6 @@ html:not(.e360x-on) #e360x-def { display: none !important; }
 #e360x-def .def-pos textarea { border-color: #34c759; } #e360x-def .def-neg textarea { border-color: #ff3b30; }
 #e360x-def .def-hint { margin-top: 5px; color: #8e8e93; font-size: 11px; }
 html.e360x-on .e360x-sg.is-def { border-style: dashed !important; font-weight: 700; }
+/* Ảnh SV đang chờ tải: nhấp nháy nhẹ (khác với SV không có ảnh) */
+img.e360x-imgwait { animation: e360x-imgwait 1.4s ease-in-out infinite; }
+@keyframes e360x-imgwait { 50% { opacity: .45; } }

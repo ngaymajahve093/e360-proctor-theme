@@ -64,11 +64,23 @@
   // (3) link ảnh có timestamp + checksum đổi mỗi lần tải trang nên trình duyệt không bao giờ dùng lại ảnh đã tải.
   // Cách làm: giữ ảnh trong bộ nhớ đệm riêng (Cache Storage, theo đường dẫn file, 14 ngày) -> lần sau hiện ngay;
   // ảnh chưa có thì chặn trang tải ồ ạt, tự tải LẦN LƯỢT từng ảnh, cứ được 3 ảnh hiện lên một lần.
-  var IMG_HOST = 'file.poly.edu.vn', IMG_CACHE = 'e360x-avatars-v1', IMG_TTL = 14 * 864e5;
-  var IMG_DELAYS = [2000, 4000, 8000, 15000, 30000];
+  var IMG_HOST = 'file.poly.edu.vn', IMG_CACHE = 'e360x-avatars-v1', IMG_TTL = 60 * 864e5;
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
   var imgPending = new Map();  // key -> { src, imgs: [], state: 'wait' | 'ok', n, url }
   var imgQueue = [], imgBusy = false, imgFlushTimer = null, imgUrls = new Map(), imgFails = 0;
+  // Nhịp gọi tự điều chỉnh: máy chủ trả 429 thì giãn ra, tải được thì rút ngắn dần (ít bị chặn hơn so với gọi dồn rồi chờ lâu)
+  var imgGap = 1200, IMG_GAP_MIN = 700, IMG_GAP_MAX = 12000;
+  // Ảnh gần màn hình nhất được tải trước
+  function imgNextKey() {
+    var best = 0, bestD = Infinity, vh = innerHeight;
+    for (var i = 0; i < imgQueue.length; i++) {
+      var job = imgPending.get(imgQueue[i]); if (!job) continue;
+      var im = job.imgs[0], d = 1e9;
+      if (im && im.isConnected) { var r = im.getBoundingClientRect(); d = r.bottom < 0 ? -r.bottom + vh : r.top > vh ? r.top - vh : 0; if (!r.height && !r.width) d = 1e8; }
+      if (d < bestD) { bestD = d; best = i; if (!d) break; }
+    }
+    return imgQueue.splice(best, 1)[0];
+  }
   var cacheP = null;
   function imgCache() { if (!cacheP) cacheP = (window.caches ? caches.open(IMG_CACHE) : Promise.reject(new Error('no cache'))); return cacheP; }
   function imgGet(key) {
@@ -91,6 +103,7 @@
   }
   function imgShow(img, url) {
     img.dataset.e360xApply = '1';
+    img.classList.remove('e360x-imgwait');
     img.removeAttribute('srcset');
     img.setAttribute('src', url);
     img.classList.remove('e360x-noimg');
@@ -113,7 +126,7 @@
   }
   function imgPump() {
     if (imgBusy || !imgQueue.length) return;
-    var key = imgQueue.shift(), job = imgPending.get(key);
+    var key = imgNextKey(), job = imgPending.get(key);
     if (!job || job.state === 'ok') return imgPump();
     imgBusy = true;
     var done = false, ctl = window.AbortController ? new AbortController() : null;
@@ -121,14 +134,20 @@
       if (done) return; done = true; imgBusy = false;
       if (url) {
         imgFails = 0; job.state = 'ok'; job.url = url; imgUrls.set(key, url); imgCheckDone();
-        setTimeout(imgPump, 150);   // nghỉ một chút giữa các ảnh
+        imgGap = Math.max(IMG_GAP_MIN, imgGap * 0.85);
+        setTimeout(imgPump, imgGap);
       } else {
         // Máy chủ từ chối (429 = gọi quá nhiều): DỪNG CẢ HÀNG ĐỢI một lúc rồi thử lại đúng ảnh này,
         // không lao sang ảnh khác (càng gọi càng bị chặn lâu)
+        if (wait === -1) {   // SV không có ảnh (404): bỏ qua, hiện hình mặc định, không chặn hàng đợi
+          job.imgs.forEach(function (im) { im.classList.remove('e360x-imgwait'); });
+          imgPending.delete(key); setTimeout(imgPump, imgGap); return;
+        }
         imgFails++; job.n++;
-        imgQueue.unshift(key);
-        var d = wait || IMG_DELAYS[Math.min(imgFails - 1, IMG_DELAYS.length - 1)];
-        setTimeout(imgPump, d + Math.random() * 400);
+        imgQueue.push(key);   // thử lại sau, cho ảnh khác lên trước
+        imgGap = Math.min(IMG_GAP_MAX, imgGap * 1.6 + 800);
+        var d = Math.max(wait || 0, imgGap);
+        setTimeout(imgPump, d + Math.random() * 300);
       }
     }
     var to = setTimeout(function () { if (ctl) ctl.abort(); finish(null); }, 20000);
@@ -136,7 +155,7 @@
       .then(function (r) {
         if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) {
           var ra = Number(r.headers.get('retry-after')) || 0;
-          var err = new Error('bad'); err.wait = ra ? Math.min(ra, 60) * 1000 : 0; throw err;
+          var err = new Error('bad'); err.wait = (r.status === 404 || r.status === 410) ? -1 : ra ? Math.min(ra, 60) * 1000 : 0; throw err;
         }
         return r.blob();
       })
@@ -161,7 +180,7 @@
     img.dataset.e360xSrc = src;
     var mem = imgUrls.get(key);
     if (mem) return imgShow(img, mem);
-    img.classList.add('e360x-noimg');
+    img.classList.add('e360x-noimg', 'e360x-imgwait');
     img.setAttribute('src', BLANK);   // huỷ lượt tải của trang (máy chủ sẽ từ chối khi bị gọi cùng lúc)
     imgGet(key).then(function (url) {
       if (url) { url = imgUrls.get(key) || url; imgUrls.set(key, url); return imgShow(img, url); }
@@ -909,7 +928,7 @@
     }
     window.addEventListener('scroll', upd, { passive: true });
     window.addEventListener('resize', upd);
-    setInterval(upd, 1500);   // bảng tải xong làm trang dài ra
+    if (window.ResizeObserver) new ResizeObserver(upd).observe(document.body);   // bảng tải xong làm trang dài ra
     upd();
   }
 
