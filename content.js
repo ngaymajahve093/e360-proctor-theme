@@ -523,7 +523,7 @@
         // bỏ dấu ngoặc bao quanh nhãn "Closed"
         [].slice.call(td.childNodes, 1).forEach(function (n) { if (n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/[()]/g, ' '); });
         td.title = s.trim();
-        var c = document.createElement('td'); c.className = 'e360x-ca'; c.textContent = m[4];
+        t.classList.add('e360x-pc'); var c = document.createElement('td'); c.className = 'e360x-ca'; c.textContent = m[4];
         td.insertAdjacentElement('afterend', c);
       });
     }
