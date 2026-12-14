@@ -986,13 +986,23 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(8) .e360x-ts
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] span[id^="saveCheck"] { display: none !important; }
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"] { background: #1d9d4a !important; border-color: #1d9d4a !important; color: #fff !important; }
 html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"]::after { content: " Đã lưu"; }
-/* Ẩn/hiện cột AF/CC và Ghi chú */
+/* Ẩn/hiện cột Môn thi, AF/CC, Ghi chú, Ghi chú điểm danh */
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-colck { display: block; margin: 0 auto 4px; width: 15px; height: 15px; cursor: pointer; accent-color: var(--x-accent, #1d9d4a); }
 html:not(.e360x-on) #checkInTable .e360x-colck { display: none; }
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5) .e360x-coltx,
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 > tbody > tr > td:nth-child(5) > *,
 html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6) .e360x-coltx,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7) .e360x-coltx,
 html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6) > *,
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7) > * { display: none !important; }
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6), html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6),
-html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7), html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7) {
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7) .e360x-coltx,
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7) > *,
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9) .e360x-coltx,
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) > * { display: none !important; }
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 > tbody > tr > td:nth-child(5),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9),
+html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) {
   width: 24px !important; min-width: 0 !important; max-width: 24px !important; padding-left: 2px !important; padding-right: 2px !important; font-size: 0 !important; color: transparent !important; }

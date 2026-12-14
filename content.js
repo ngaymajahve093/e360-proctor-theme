@@ -651,11 +651,11 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
-  // Ô tick trên tiêu đề cột AF/CC và Ghi chú để ẩn/hiện cột (nhớ lựa chọn)
+  // Ô tick trên tiêu đề cột Môn thi, AF/CC, Ghi chú, Ghi chú điểm danh để ẩn/hiện cột (nhớ lựa chọn)
   function setupColToggles() {
     var t = document.getElementById('checkInTable'); if (!t) return;
     var ths = t.querySelectorAll('thead th');
-    [5, 6].forEach(function (i) {
+    [4, 5, 6, 8].forEach(function (i) {
       var th = ths[i]; if (!th || th.querySelector('.e360x-colck')) return;
       var key = 'e360x-hidecol-' + i;
       var hidden = localStorage.getItem(key) === '1';
