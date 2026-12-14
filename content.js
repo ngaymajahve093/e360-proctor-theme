@@ -753,6 +753,13 @@
       t.classList.toggle('e360x-hc' + (i + 1), hidden);
     });
     host.appendChild(bar);
+    if (document.getElementById('number-pc-container') && !document.getElementById('e360x-dock-legend')) {
+      var lg = document.createElement('span'); lg.id = 'e360x-dock-legend';
+      lg.innerHTML = '<b>Số máy:</b><span><i style="background:#1d9d4a"></i>Có mặt</span><span><i style="background:#ff9f0a"></i>Muộn</span>' +
+        '<span><i style="background:#d70015"></i>Vắng</span><span><i style="background:#c7c7cc"></i>Chưa điểm danh</span>' +
+        '<span><i style="background:#c7c7cc;box-shadow:inset 0 0 0 3px #ffd60a"></i>Có điểm</span><span><i style="background:#c7c7cc;box-shadow:inset 0 0 0 2px #ffd60a,0 0 0 2px #7d3cf0"></i>Đã ký</span>';
+      host.appendChild(lg);
+    }
   }
 
   // ===== Nhóm SV: ô "Nhóm" dưới mã SV; nhập xong nhấn Enter, sau 1 giây SV cùng nhóm được xếp lại cạnh nhau =====
@@ -835,6 +842,7 @@
     var dOf = function (x) { return done[gOf(x).toLowerCase()] ? 0 : 1; };
     grouped.sort(function (a, b) { return dOf(a) - dOf(b) || gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
     var seq = grouped.concat(rest, signed).map(function (x) { return x.tr; });
+    dockMarks();
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
     var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
@@ -1164,7 +1172,7 @@
     b.title = 'Tổng điểm khen / chê';
   }
   function nsRefresh() {
-    cwSubject();
+    cwSubject(); dockMarks();
     setupColToggles();   // dòng "Bạn đang ở mục" chỉ có sau khi bảng dựng xong
     var origs = nsOrigs(); if (!origs.length) return;
     var ws = [], cnt = { pos: {}, neg: {} }, pts = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;
@@ -1740,6 +1748,26 @@
   }
 
   // ===== Trang CheckIn: dãy số máy kiểu Dock macOS + popup ảnh/tên/điểm SV =====
+  // Dãy số máy: màu nền = điểm danh (xanh có mặt / cam muộn / đỏ vắng / xám chưa), vòng trong cam = đã có điểm, vòng ngoài tím = đã ký
+  function dockMarks() {
+    var box = document.getElementById('number-pc-container'); if (!box) return;
+    box.querySelectorAll('a.circle').forEach(function (a) {
+      var n = parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10);
+      var tr = isNaN(n) ? null : rowForPc(n);
+      var att = '', sc = false, sg = false, tip = [];
+      if (tr) {
+        att = tr.classList.contains('e360x-absent') ? 'absent' : tr.classList.contains('e360x-late') ? 'late'
+          : tr.querySelector('.e360x-opt.is-on[data-k=present]') ? 'present' : '';
+        sc = grpScore(tr); sg = grpSigned(tr);
+        tip.push(att === 'present' ? 'Có mặt' : att === 'late' ? 'Đến muộn' : att === 'absent' ? 'Vắng mặt' : 'Chưa điểm danh');
+        tip.push(sg ? 'Đã ký' : sc ? 'Đã có điểm' : 'Chưa có điểm');
+      }
+      if (a.dataset.e360xAtt !== att) a.dataset.e360xAtt = att;
+      a.classList.toggle('e360x-sc', sc && !sg);
+      a.classList.toggle('e360x-sg', sg);
+      a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
+    });
+  }
   function rowForPc(n) {
     var rows = document.querySelectorAll('#checkInTable > tbody > tr');
     var re = new RegExp('USB\\s*:?\\s*0*' + n + '\\b', 'i');

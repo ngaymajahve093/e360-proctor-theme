@@ -1212,3 +1212,14 @@ html:not(.e360x-on) .e360x-rank-btn { display: none !important; }
 #e360x-rank .rk-absent, #e360x-rank .rk-empty { color: #8e8e93; padding: 8px 4px; }
 html.e360x-on #checkInTable tr.e360x-flash > td { animation: e360x-flash 1.6s ease; }
 @keyframes e360x-flash { 20%, 60% { background: #fff4c2 !important; } }
+/* Dãy số máy: trạng thái từng SV */
+html.e360x-on:not(#e360x) .number-pc-container { padding: 5px 4px !important; max-height: 96px; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle { background: #c7c7cc !important; color: #fff !important; border: 3px solid #fff !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-att="present"] { background: #1d9d4a !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-att="late"] { background: #ff9f0a !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-att="absent"] { background: #d70015 !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-sc { border-color: #ffd60a !important; box-shadow: 0 0 0 1.5px #c9a400 !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-sg { border-color: #ffd60a !important; box-shadow: 0 0 0 3px #7d3cf0 !important; }
+#e360x-dock-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font: 11.5px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif; color: #6e6e73; }
+#e360x-dock-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+#e360x-dock-legend { margin-left: 14px; }
