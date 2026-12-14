@@ -689,7 +689,9 @@
     var ths = t.querySelectorAll('thead th');
     var bar = document.createElement('span'); bar.className = 'e360x-colbar';
     var cap = document.createElement('b'); cap.textContent = 'Hiện cột:'; bar.appendChild(cap);
-    [4, 5, 6, 8].forEach(function (i) {
+    // Cột Môn thi luôn ẩn: tên môn hiện ở thẻ ca thi bên trái
+    t.classList.add('e360x-hc5'); cwSubject();
+    [5, 6, 8].forEach(function (i) {
       var th = ths[i]; if (!th) return;
       var key = 'e360x-hidecol-' + i, hidden = localStorage.getItem(key) === '1';
       var lab = document.createElement('label'); lab.className = 'e360x-colck';
@@ -823,6 +825,19 @@
   }
 
   // Thông tin ca thi ("14/12/2026.AE21301.P1006.3 | Được phép check-in cho SV trước: 12:16") chuyển sang thẻ ở cột menu trái
+  // Môn thi (lấy từ cột Môn thi của bảng, các dòng giống nhau) đưa vào thẻ ca thi
+  function cwSubject() {
+    var li = document.getElementById('e360x-cw'); if (!li || li.querySelector('.cw-mon')) return;
+    var names = [];
+    document.querySelectorAll('#checkInTable > tbody > tr > td:nth-child(5)').forEach(function (td) {
+      var s = (td.innerText || '').replace(/\s+/g, ' ').trim(); if (s && names.indexOf(s) < 0) names.push(s);
+    });
+    if (!names.length) return;
+    var d = document.createElement('div'); d.className = 'cw-mon';
+    var a = document.createElement('span'); a.textContent = 'Môn thi';
+    var b = document.createElement('b'); b.textContent = names.join(' · ');
+    d.appendChild(a); d.appendChild(b); li.insertBefore(d, li.firstChild);
+  }
   function setupCheckinInfo() {
     var info = document.querySelector('.checkin-window-info');
     var menu = document.querySelector('.main-sidebar .sidebar-menu');
@@ -1000,6 +1015,7 @@
     b.title = 'Tổng điểm khen / chê';
   }
   function nsRefresh() {
+    cwSubject();
     setupColToggles();   // dòng "Bạn đang ở mục" chỉ có sau khi bảng dựng xong
     var origs = nsOrigs(); if (!origs.length) return;
     var ws = [], cnt = { pos: {}, neg: {} }, pts = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;

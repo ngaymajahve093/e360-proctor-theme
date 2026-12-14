@@ -1093,3 +1093,7 @@ html.e360x-on:not(#e360x) #checkInTable thead th { padding-top: 6px !important; 
 html.e360x-on:not(#e360x) #checkInTable tr[data-e360x-miss] [onclick*="InputScore("] { background: #d70015 !important; border-color: #d70015 !important; color: #fff !important;
   box-shadow: 0 0 0 3px rgba(215, 0, 21, .18) !important; animation: e360x-miss 1.6s ease-in-out infinite; }
 @keyframes e360x-miss { 50% { box-shadow: 0 0 0 6px rgba(215, 0, 21, .06); } }
+/* Môn thi trong thẻ ca thi */
+#e360x-cw .cw-mon { display: flex; flex-direction: column; margin-bottom: 4px; padding-bottom: 5px; border-bottom: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
+#e360x-cw .cw-mon span { color: #6e6e73; }
+#e360x-cw .cw-mon b { color: #1d1d1f; font-weight: 700; line-height: 1.4; }
