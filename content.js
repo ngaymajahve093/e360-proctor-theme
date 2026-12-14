@@ -1818,6 +1818,8 @@
         sc[i] = 1;
         if (d < best) { best = d; k = i; }
       }
+      // Chuột ở vùng trống (xa các số) thì không phóng to
+      if (best > w * 0.9) k = -1;
       // Nút đang rê: to hẳn; 2 nút kề bên: to hơn một chút; còn lại giữ nguyên
       if (x !== null && k >= 0) {
         sc[k] = 1.7;
@@ -1876,6 +1878,7 @@
       mx = e.clientX; schedule();
       var a = e.target.closest && e.target.closest('a.circle');
       if (a) showPeek(a);
+      else { current = null; peek.classList.remove('is-on'); }
     });
     box.addEventListener('mouseleave', function () {
       mx = null; current = null; schedule();
