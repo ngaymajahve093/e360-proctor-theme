@@ -511,7 +511,10 @@ html.e360x-on:not(#e360x) #checkInTable .e360x-opt[data-k=absent].is-on { backgr
 html.e360x-on:not(#e360x) #checkInTable .e360x-opt[data-k=late].is-on { background: #f59e0b; border-color: #f59e0b; color: #fff !important; font-weight: 600 !important; }
 
 /* Cột Ghi chú điểm danh: thời gian nhỏ -> ô nhập -> chip ghi chú nhanh -> nút lưu */
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) { min-width: 150px; width: 170px; max-width: 190px; vertical-align: middle !important; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) { min-width: 0 !important; width: 190px !important; max-width: 190px !important; vertical-align: middle !important; }
+html.e360x-on:not(#e360x) #checkInTable thead th:nth-child(9) { width: 190px !important; min-width: 0 !important; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) > * { max-width: 190px; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) textarea { width: 100% !important; min-width: 0 !important; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-ts {
   display: block; font-size: 11px; color: var(--x-muted); margin-bottom: 4px; font-variant-numeric: tabular-nums;
 }
@@ -520,7 +523,7 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) textarea 
   display: block; height: 36px !important; min-height: 32px; margin: 0 0 6px !important; font-size: 12.5px !important;
   padding: 7px 10px !important; border-radius: 10px !important;
 }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) .e360x-opt { font-size: 11.5px; padding: 3px 9px !important; color: #1d1d1f; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) .e360x-opt { font-size: 11px; padding: 2px 7px !important; color: #1d1d1f; white-space: normal !important; max-width: 100%; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) .e360x-opt.is-on { background: var(--x-accent-soft); border-color: var(--x-accent); color: var(--x-accent-dark) !important; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) .e360x-opt[data-k=clear] { color: #6e6e73; border-style: dashed; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(9) i.fa[style*="48px"] {
