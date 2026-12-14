@@ -1026,7 +1026,7 @@ html.e360x-on:not(#e360x) #checkInTable input.e360x-grp:focus { outline: 0; bord
 html.e360x-on:not(#e360x) #checkInTable tr:not([data-e360x-grp=""])[data-e360x-grp] input.e360x-grp { border-color: var(--grp-c) !important; color: var(--grp-c); background: color-mix(in srgb, var(--grp-c) 8%, #fff) !important; }
 html.e360x-on:not(#e360x) #checkInTable input.e360x-grp.is-wait { animation: e360x-grp-wait 1s linear; }
 @keyframes e360x-grp-wait { from { box-shadow: inset 0 -3px 0 var(--x-accent, #1d9d4a); } to { box-shadow: inset 0 0 0 transparent; } }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr:not([data-e360x-grp=""])[data-e360x-grp] > td:first-child { box-shadow: inset 5px 0 0 var(--grp-c); }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr:not([data-e360x-grp=""])[data-e360x-grp] > td:first-child { box-shadow: inset 3px 0 0 var(--grp-c); }
 html:not(.e360x-on) .e360x-grp { display: none !important; }
 /* Ô Nhóm trống: nổi hơn để dễ thấy */
 html.e360x-on:not(#e360x) #checkInTable tr:not([data-e360x-grp]) input.e360x-grp,
