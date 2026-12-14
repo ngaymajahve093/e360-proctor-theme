@@ -821,6 +821,29 @@
     document.documentElement.classList.add('e360x-cw-moved');
   }
 
+  // Nút "↓ Xuống cuối" khi đang ở đầu trang (cùng chỗ, cùng kiểu với nút "↑ Lên đầu" của trang)
+  function setupScrollBottom() {
+    var top = document.getElementById('btnScrollTop');
+    if (!top || document.getElementById('e360x-btm')) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.id = 'e360x-btm'; b.className = top.className; b.textContent = '↓ Xuống cuối';
+    var cs = getComputedStyle(top);
+    ['position', 'left', 'right', 'bottom', 'zIndex'].forEach(function (k) { b.style[k] = cs[k]; });
+    b.addEventListener('click', function () {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+    });
+    top.insertAdjacentElement('afterend', b);
+    function upd() {
+      var canScroll = document.documentElement.scrollHeight > innerHeight + 300;
+      var atTop = window.scrollY < 300;
+      root.classList.toggle('e360x-at-top', canScroll && atTop);
+    }
+    window.addEventListener('scroll', upd, { passive: true });
+    window.addEventListener('resize', upd);
+    setInterval(upd, 1500);   // bảng tải xong làm trang dài ra
+    upd();
+  }
+
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
   function saveMark(sp) {
     var td = sp.closest('td'); if (!td) return;
@@ -1605,6 +1628,7 @@
     setupNoteSuggest();
     setupGroups();
     setupCheckinInfo();
+    setupScrollBottom();
     setupColToggles();
     showExtVersion();
     translateVi();

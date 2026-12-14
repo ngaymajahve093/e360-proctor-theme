@@ -1078,3 +1078,7 @@ html.e360x-on.e360x-cw-moved:not(#e360x) #checkInWindowPanel { display: none !im
 #e360x-cw .checkin-window-progress > div { height: 100% !important; border-radius: 999px; transition: width .6s ease; }
 #e360x-cw .cw-r:has(+ .cw-bl) { margin-top: 3px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
 #e360x-cw .cw-r:has(+ .cw-bl) b { color: #d70015; }
+/* Nút Xuống cuối khi ở đầu trang (thay chỗ nút Lên đầu) */
+#e360x-btm { display: none !important; }
+html.e360x-on.e360x-at-top #e360x-btm { display: block !important; }
+html.e360x-on.e360x-at-top #btnScrollTop { display: none !important; }
