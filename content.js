@@ -777,9 +777,9 @@
     var grouped = base.filter(function (x) { return gOf(x) && signed.indexOf(x) < 0; }), rest = base.filter(function (x) { return !gOf(x) && signed.indexOf(x) < 0; });
     // Nhóm đã có người được chấm điểm lên trên cùng; SV trong nhóm đó còn 0 điểm thì tô đỏ nút Nhập điểm
     var done = {};
-    grouped.forEach(function (x) { if (grpScore(x.tr)) done[gOf(x).toLowerCase()] = 1; });
+    base.forEach(function (x) { if (gOf(x) && (grpScore(x.tr) || grpSigned(x.tr))) done[gOf(x).toLowerCase()] = 1; });
     base.forEach(function (x) {
-      var g = gOf(x).toLowerCase(), miss = !!(g && done[g] && !grpScore(x.tr));
+      var g = gOf(x).toLowerCase(), miss = !!(g && done[g] && !grpScore(x.tr) && !grpSigned(x.tr));
       if (miss) x.tr.dataset.e360xMiss = '1'; else delete x.tr.dataset.e360xMiss;
     });
     var dOf = function (x) { return done[gOf(x).toLowerCase()] ? 0 : 1; };
