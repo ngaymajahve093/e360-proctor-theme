@@ -680,7 +680,8 @@
       ta.className = 'e360x-pn-' + k; ta.rows = 2; ta.dataset.k = k;
       ta.placeholder = k === 'pos' ? 'Khen (mỗi dòng 1 ý)' : 'Chê (mỗi dòng 1 ý)';
       var box = document.createElement('div'); box.className = 'e360x-sug'; box.dataset.k = k;
-      w.appendChild(ta); w.appendChild(box);
+      var col = document.createElement('div'); col.className = 'e360x-pn-col';
+      col.appendChild(ta); col.appendChild(box); w.appendChild(col);
     });
     var r = nsParse(orig.value);
     w.querySelector('.e360x-pn-pos').value = r.pos.join('\n');
@@ -755,11 +756,11 @@
     if (!document.getElementById('checkInTable')) return;
     document.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.parentNode); nsSchedule(); }
+      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.closest('.e360x-pn')); nsSchedule(); }
     }, true);
     document.addEventListener('focusout', function (e) {
       var t = e.target;
-      if (t.classList && t.dataset && t.dataset.k && t.parentNode.classList.contains('e360x-pn')) { nsRemember(t.dataset.k, nsLines(t.value)); nsSchedule(); }
+      if (t.classList && t.dataset && t.dataset.k && t.closest && t.closest('.e360x-pn')) { nsRemember(t.dataset.k, nsLines(t.value)); nsSchedule(); }
     }, true);
     document.addEventListener('mousedown', function (e) {
       if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault();
@@ -772,7 +773,7 @@
       var ta = box.previousElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') return;
       var v = ta.value.replace(/\s+$/, '');
       ta.value = v ? v + '\n' + l : l;
-      nsCompose(ta.parentNode);
+      nsCompose(ta.closest('.e360x-pn'));
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
       nsRemember(k, [l]); nsSchedule();
     }, true);

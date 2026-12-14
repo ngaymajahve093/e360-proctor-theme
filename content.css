@@ -942,10 +942,11 @@ html:not(.e360x-on) #e360x-pick-btn { display: none !important; }
 @media (max-width: 760px) { #e360x-pick .pk-body { flex-direction: column; } #e360x-pick .pk-left { flex: none; } #e360x-pick .pk-box { overflow: auto; } }
 
 /* Nhận xét nộp bài: ô Khen (xanh) / Chê (đỏ) + gợi ý riêng */
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) { min-width: 300px; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) { min-width: 420px; }
 html.e360x-on:not(#e360x) #checkInTable textarea.e360x-pn-orig { display: none !important; }
 html:not(.e360x-on) .e360x-pn, html:not(.e360x-on) .e360x-pnc { display: none !important; }
-.e360x-pn { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; }
+.e360x-pn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; align-items: start; }
+.e360x-pn-col { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(11) .e360x-pn textarea {
   display: block; width: 100%; height: auto !important; min-height: 40px; resize: vertical; margin: 0 !important;
   font-size: 12.5px !important; line-height: 1.45; padding: 6px 10px !important; border-radius: 10px !important; border: 1.5px solid; background: #fff; }
