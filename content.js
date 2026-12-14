@@ -546,7 +546,22 @@
         td.insertAdjacentElement('afterend', c);
         tr.setAttribute('data-e360x-k', [m[1], m[2], m[3], m[4]].join('\u0001'));
       });
-      gtCells(); actMerge();
+      gtCells(); actMerge(); splitClosed();
+    }
+    // Ca đã đóng (Closed) tách xuống khối riêng bên dưới, có tiêu đề
+    function splitClosed() {
+      var tb = t.tBodies[0]; if (!tb) return;
+      var trs = [].slice.call(tb.querySelectorAll(':scope > tr[data-e360x-k]'));
+      var open = [], closed = [];
+      trs.forEach(function (tr) { var c = /\bClosed\b|Đã đóng/i.test(tr.children[1] ? tr.children[1].textContent : ''); tr.classList.toggle('e360x-closed', c); (c ? closed : open).push(tr); });
+      var sep = tb.querySelector('tr.e360x-closed-sep');
+      if (!closed.length) { if (sep) sep.remove(); return; }
+      if (!sep) { sep = document.createElement('tr'); sep.className = 'e360x-closed-sep'; sep.innerHTML = '<td><div></div></td>'; }
+      sep.firstChild.colSpan = (trs[0] || {}).children ? trs[0].children.length : 20;
+      sep.firstChild.firstChild.textContent = 'Ca thi đã đóng · ' + closed.length + ' ca';
+      var want = open.concat([sep], closed), cur = [].slice.call(tb.children);
+      if (want.length === cur.length && want.every(function (x, i) { return x === cur[i]; })) return;
+      want.forEach(function (x) { tb.appendChild(x); });
     }
     // Nút "Vào ca thi"/"Nhận ca" chuyển vào chung cột Ghi chú (cột nút cuối ẩn đi)
     function actMerge() {
