@@ -250,7 +250,13 @@
         if (n.nodeType === 3 && /USB/i.test(n.textContent)) { var u = document.createElement('span'); u.className = 'e360x-usb'; n.replaceWith(u); u.appendChild(n); }
       });
     }
-    if (codeTd && !codeTd.querySelector('.e360x-grp')) grpAddInput(codeTd, tr);
+    // Bỏ cột Mã SV (ẩn bằng CSS, vẫn giữ trong trang để các chức năng khác đọc): mã SV hiện trên ảnh, ô Nhóm dưới ảnh
+    var avTd = codeTd && tr.children[1];
+    if (avTd && !avTd.querySelector('.e360x-code-top')) {
+      var cm = (codeTd.textContent || '').match(/[A-Za-z]{2}\d{3,}/);
+      if (cm) { var ct = document.createElement('div'); ct.className = 'e360x-code-top'; ct.textContent = cm[0]; avTd.insertBefore(ct, avTd.firstChild); }
+    }
+    if (codeTd && !tr.querySelector('.e360x-grp')) grpAddInput(avTd || codeTd, tr);
     var ready = !!tr.querySelector('a.btn, button.btn');
     tr.classList.toggle('e360x-ready', ready);
     var warn = tr.querySelector('.lbl-warning');
