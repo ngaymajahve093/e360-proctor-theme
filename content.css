@@ -1049,3 +1049,4 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(2) input.e36
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(4) .e360x-pnc { display: flex; width: max-content; margin: 5px 0 0; }
 .e360x-pn-save { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-pn-save i.fa { margin: 0 !important; }
+.e360x-pn-hd { display: none !important; }
