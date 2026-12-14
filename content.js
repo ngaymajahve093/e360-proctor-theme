@@ -724,20 +724,18 @@
     grpSchedule();
   }
   function grpSchedule() { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(false); }, 300); }
-  // Xếp lại: giữ thứ tự gốc (STT), nhóm nào gặp trước thì cả nhóm đứng tại vị trí của người đầu tiên
+  // Xếp lại: SV có nhóm lên đầu theo tên nhóm a-z, còn lại theo STT
   function grpApply(animate) {
     var tb = document.querySelector('#checkInTable > tbody'); if (!tb) return;
     var rows = [].filter.call(tb.children, function (tr) { return tr.tagName === 'TR' && grpCode(tr); });
     if (rows.length < 2) return;
     var base = rows.map(function (tr, i) { return { tr: tr, i: i, n: parseInt((tr.children[0].textContent || '').trim(), 10) }; });
     base.sort(function (a, b) { return (isNaN(a.n) ? a.i : a.n) - (isNaN(b.n) ? b.i : b.n) || a.i - b.i; });
-    var seq = [], done = {};
-    base.forEach(function (x) {
-      var g = (x.tr.dataset.e360xGrp || '').trim().toLowerCase();
-      if (!g) { seq.push(x.tr); return; }
-      if (done[g]) return; done[g] = 1;
-      base.forEach(function (y) { if ((y.tr.dataset.e360xGrp || '').trim().toLowerCase() === g) seq.push(y.tr); });
-    });
+    // SV đã có nhóm dồn lên đầu, xếp theo tên nhóm (a-z, số theo thứ tự tự nhiên); trong nhóm và SV chưa có nhóm giữ thứ tự STT
+    var gOf = function (x) { return (x.tr.dataset.e360xGrp || '').trim(); };
+    var grouped = base.filter(function (x) { return gOf(x); }), rest = base.filter(function (x) { return !gOf(x); });
+    grouped.sort(function (a, b) { return gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
+    var seq = grouped.concat(rest).map(function (x) { return x.tr; });
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
     var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
