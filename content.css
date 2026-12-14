@@ -1013,3 +1013,7 @@ html.e360x-on:not(#e360x) #checkInTable.e360x-hc5 thead th:nth-child(5), html.e3
 html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 thead th:nth-child(6), html.e360x-on:not(#e360x) #checkInTable.e360x-hc6 > tbody > tr > td:nth-child(6),
 html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 thead th:nth-child(7), html.e360x-on:not(#e360x) #checkInTable.e360x-hc7 > tbody > tr > td:nth-child(7),
 html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 thead th:nth-child(9), html.e360x-on:not(#e360x) #checkInTable.e360x-hc9 > tbody > tr > td:nth-child(9) { display: none !important; }
+/* Khi ẩn bớt cột: cột Nhận xét nộp bài nhận hết phần chỗ trống */
+html.e360x-on:not(#e360x) #checkInTable:is(.e360x-hc5, .e360x-hc6, .e360x-hc7, .e360x-hc9) thead th:nth-child(11),
+html.e360x-on:not(#e360x) #checkInTable:is(.e360x-hc5, .e360x-hc6, .e360x-hc7, .e360x-hc9) > tbody > tr > td:nth-child(11) { width: 100% !important; }
+html.e360x-on:not(#e360x) #checkInTable:is(.e360x-hc5, .e360x-hc6, .e360x-hc7, .e360x-hc9) > tbody > tr > td:nth-child(4) { white-space: nowrap; }
