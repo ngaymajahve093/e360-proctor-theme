@@ -253,6 +253,7 @@
     // Ẩn dòng trống (br) trước nhãn "Chưa đến giờ..." trùng lặp ở cột 2
     if (warn && warn.previousElementSibling && warn.previousElementSibling.tagName === 'BR') warn.previousElementSibling.classList.add('e360x-hide');
     if (t.id === 'checkInTable') {
+      nsSchedule();
       tr.querySelectorAll('input[type=radio]').forEach(function (r) {
         if (r.parentNode.classList && r.parentNode.classList.contains('e360x-opt')) return;
         var txt = r.nextSibling;
@@ -639,6 +640,81 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
+  // ===== Gợi ý nhận xét nộp bài: mỗi dòng đã nhận xét cho 1 SV thành nút gợi ý dưới ô của các SV khác =====
+  var NS_KEY = 'e360x-out-notes', nsTimer = 0;
+  function nsSchedule() { clearTimeout(nsTimer); nsTimer = setTimeout(nsRefresh, 250); }
+  function nsLines(t) {
+    return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); })
+      .filter(function (l) { return l.length >= 2 && l.length <= 150; });
+  }
+  function nsStored() { try { return JSON.parse(localStorage.getItem(NS_KEY) || '[]'); } catch (e) { return []; } }
+  function nsSave(a) { try { localStorage.setItem(NS_KEY, JSON.stringify(a.slice(0, 40))); } catch (e) {} }
+  function nsRemember(lines) {
+    if (!lines.length) return;
+    var a = nsStored().filter(function (l) { return lines.indexOf(l) < 0; });
+    nsSave(lines.concat(a));
+  }
+  function nsAreas() { return document.querySelectorAll('#checkInTable textarea[id^="txtAreaCheckOut"]'); }
+  function nsRefresh() {
+    var areas = nsAreas(); if (!areas.length) return;
+    // Dòng đang có trên trang (đếm số SV dùng) + dòng đã dùng trước đây (lưu trong máy)
+    var cnt = {}, order = [];
+    areas.forEach(function (ta) {
+      var seen = {};
+      nsLines(ta.value).forEach(function (l) {
+        if (seen[l]) return; seen[l] = 1;
+        if (!cnt[l]) { cnt[l] = 0; order.push(l); } cnt[l]++;
+      });
+    });
+    order.sort(function (a, b) { return cnt[b] - cnt[a]; });
+    nsStored().forEach(function (l) { if (!cnt[l]) { cnt[l] = 0; order.push(l); } });
+    areas.forEach(function (ta) {
+      var box = ta.parentNode.querySelector('.e360x-sug');
+      if (!box) { box = document.createElement('div'); box.className = 'e360x-sug'; ta.insertAdjacentElement('afterend', box); }
+      var mine = nsLines(ta.value);
+      var list = order.filter(function (l) { return mine.indexOf(l) < 0; }).slice(0, 8);
+      var key = list.join('\n');
+      if (box.dataset.k === key) return;
+      box.dataset.k = key; box.innerHTML = '';
+      list.forEach(function (l) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = l;
+        b.title = 'Thêm dòng này vào nhận xét' + (cnt[l] ? ' (đang dùng cho ' + cnt[l] + ' SV)' : '');
+        var s = document.createElement('span'); s.textContent = '+ ' + l; b.appendChild(s);
+        if (!cnt[l]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
+        box.appendChild(b);
+      });
+    });
+  }
+  function setupNoteSuggest() {
+    if (!document.getElementById('checkInTable')) return;
+    document.addEventListener('input', function (e) {
+      if (e.target.matches && e.target.matches('textarea[id^="txtAreaCheckOut"]')) nsSchedule();
+    }, true);
+    document.addEventListener('focusout', function (e) {
+      if (e.target.matches && e.target.matches('textarea[id^="txtAreaCheckOut"]')) { nsRemember(nsLines(e.target.value)); nsSchedule(); }
+    }, true);
+    document.addEventListener('mousedown', function (e) {
+      if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault(); // giữ con trỏ trong ô đang gõ
+    }, true);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.e360x-sg'); if (!b) return;
+      e.preventDefault();
+      var l = b.dataset.l;
+      if (e.target.classList.contains('e360x-sgx')) {
+        nsSave(nsStored().filter(function (x) { return x !== l; })); nsSchedule(); return;
+      }
+      var ta = b.parentNode.previousElementSibling;
+      if (!ta || ta.tagName !== 'TEXTAREA') return;
+      var v = ta.value.replace(/\s+$/, '');
+      ta.value = v ? v + '\n' + l : l;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.dispatchEvent(new Event('change', { bubbles: true }));
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+      nsRemember([l]); nsSchedule();
+    }, true);
+    nsRefresh();
+  }
+
   // ===== Quay ngẫu nhiên chọn sinh viên (trang Điểm danh/Nộp bài) =====
   function setupPicker() {
     var tbl = document.getElementById('checkInTable');
@@ -669,32 +745,51 @@
   function rand(n) { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
   function openPicker() {
     if (document.getElementById('e360x-pick')) return;
-    var all = pickStudents();
+    var all = pickStudents(), byCode = {};
+    all.forEach(function (s) { byCode[s.code] = s; });
     var sig = all.slice(0, 3).map(function (s) { return s.code; }).join(',');
     var store = {}; try { store = JSON.parse(sessionStorage.getItem('e360x-pick') || '{}'); } catch (e) {}
-    if (store.sig !== sig) store = { sig: sig, list: [], onlyIn: true, noRepeat: true };
+    if (store.sig !== sig || !store.v2) {
+      // Mặc định: tick SV có mặt/đến muộn; nếu chưa ai điểm danh có mặt thì tick tất cả
+      var pres = all.filter(function (s) { return s.att === 'present' || s.att === 'late'; });
+      var on = pres.length ? pres : all;
+      store = { v2: 1, sig: sig, list: [], order: all.map(function (s) { return s.code; }),
+                off: all.filter(function (s) { return on.indexOf(s) < 0; }).map(function (s) { return s.code; }) };
+    }
+    // Giữ dữ liệu khớp với danh sách hiện có trên trang
+    store.list = store.list.filter(function (c) { return byCode[c]; });
+    store.order = store.order.filter(function (c) { return byCode[c]; });
+    all.forEach(function (s) { if (store.order.indexOf(s.code) < 0) store.order.push(s.code); });
     function save() { try { sessionStorage.setItem('e360x-pick', JSON.stringify(store)); } catch (e) {} }
+    var ic = '<svg class="e360x-pk-ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>';
     var d = document.createElement('div'); d.id = 'e360x-pick';
     d.innerHTML =
       '<div class="pk-box">' +
-        '<div class="pk-head"><b><svg class="e360x-pk-ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg> Quay chọn sinh viên</b><button type="button" class="pk-x" title="Đóng (Esc)">×</button></div>' +
-        '<div class="pk-stage"><div class="pk-card"><div class="pk-ph"><img alt=""></div><div class="pk-nm">Sẵn sàng</div><div class="pk-mt">Bấm Quay hoặc phím Cách</div></div></div>' +
-        '<div class="pk-opts"><label><input type="checkbox" class="o-in"> Chỉ SV có mặt</label><label><input type="checkbox" class="o-rep"> Không chọn lại SV đã quay</label><span class="pk-cnt"></span></div>' +
-        '<div class="pk-acts"><button type="button" class="pk-go b1">Quay</button><button type="button" class="pk-to b2" disabled>Tới dòng SV</button><button type="button" class="pk-reset b2">Xoá lượt đã quay</button></div>' +
-        '<div class="pk-hist"></div>' +
+        '<div class="pk-head"><b>' + ic + ' Quay chọn sinh viên</b><button type="button" class="pk-x" title="Đóng (Esc)">×</button></div>' +
+        '<div class="pk-body">' +
+          '<div class="pk-left">' +
+            '<div class="pk-stage"><div class="pk-card"><div class="pk-ph"><img alt=""></div><div class="pk-nm">Sẵn sàng</div><div class="pk-mt">Bấm Quay hoặc phím Cách</div></div></div>' +
+            '<div class="pk-acts"><button type="button" class="pk-go b1">Quay</button><button type="button" class="pk-to b2" disabled>Tới dòng SV</button></div>' +
+            '<div class="pk-cnt"></div>' +
+          '</div>' +
+          '<div class="pk-right">' +
+            '<div class="pk-sec"><div class="pk-st">Thứ tự lên thi <span class="n1"></span><button type="button" class="pk-lnk pk-reset">Xoá hết</button></div>' +
+              '<ol class="pk-list pk-ord" data-l="ord"></ol></div>' +
+            '<div class="pk-sec"><div class="pk-st">Danh sách quay <span class="n2"></span>' +
+              '<button type="button" class="pk-lnk" data-sel="in">SV có mặt</button><button type="button" class="pk-lnk" data-sel="all">Tất cả</button><button type="button" class="pk-lnk" data-sel="none">Bỏ chọn</button></div>' +
+              '<ul class="pk-list pk-pool" data-l="pool"></ul></div>' +
+            '<div class="pk-tip">Tick để cho SV vào lượt quay · Kéo ⠿ để sắp xếp, kéo qua lại giữa 2 danh sách</div>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(d);
     var card = d.querySelector('.pk-card'), img = d.querySelector('.pk-ph img'), nm = d.querySelector('.pk-nm'), mt = d.querySelector('.pk-mt');
-    var oIn = d.querySelector('.o-in'), oRep = d.querySelector('.o-rep'), cnt = d.querySelector('.pk-cnt');
-    var go = d.querySelector('.pk-go'), to = d.querySelector('.pk-to'), hist = d.querySelector('.pk-hist');
-    oIn.checked = store.onlyIn !== false; oRep.checked = store.noRepeat !== false;
+    var cnt = d.querySelector('.pk-cnt'), go = d.querySelector('.pk-go'), to = d.querySelector('.pk-to');
+    var ordEl = d.querySelector('.pk-ord'), poolEl = d.querySelector('.pk-pool');
     var spinning = false, chosen = null;
+    function inOrder(c) { return store.list.indexOf(c) >= 0; }
     function pool() {
-      return all.filter(function (s) {
-        if (oIn.checked && s.att !== 'present' && s.att !== 'late') return false;
-        if (oRep.checked && store.list.indexOf(s.code) >= 0) return false;
-        return true;
-      });
+      return store.order.filter(function (c) { return !inOrder(c) && store.off.indexOf(c) < 0; }).map(function (c) { return byCode[c]; });
     }
     function show(s, final) {
       if (s.src) { img.src = s.src; card.classList.remove('no-img'); } else { img.removeAttribute('src'); card.classList.add('no-img'); }
@@ -702,28 +797,92 @@
       mt.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
       card.classList.toggle('is-final', !!final);
     }
-    function renderHist() {
-      hist.innerHTML = '';
-      if (!store.list.length) return;
-      var t = document.createElement('div'); t.className = 'pk-ht'; t.textContent = 'Đã quay (' + store.list.length + '):'; hist.appendChild(t);
-      store.list.forEach(function (code, i) {
-        var s = all.filter(function (x) { return x.code === code; })[0]; if (!s) return;
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'pk-chip';
-        b.textContent = (i + 1) + '. ' + s.name + (s.pc ? ' (M' + s.pc + ')' : '');
-        b.addEventListener('click', function () { goRow(s); });
-        hist.appendChild(b);
-      });
+    function item(s, ord, i) {
+      var li = document.createElement('li'); li.className = 'pk-it'; li.dataset.c = s.code;
+      if (chosen && chosen.code === s.code) li.classList.add('is-new');
+      var h = document.createElement('span'); h.className = 'pk-h'; h.textContent = '⠿'; h.title = 'Kéo để sắp xếp';
+      li.appendChild(h);
+      if (ord) { var no = document.createElement('b'); no.className = 'pk-no'; no.textContent = i + 1; li.appendChild(no); }
+      else {
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = store.off.indexOf(s.code) < 0; cb.title = 'Cho vào lượt quay';
+        cb.addEventListener('change', function () {
+          var k = store.off.indexOf(s.code);
+          if (cb.checked && k >= 0) store.off.splice(k, 1); else if (!cb.checked && k < 0) store.off.push(s.code);
+          save(); li.classList.toggle('is-off', !cb.checked); counts();
+        });
+        li.appendChild(cb); li.classList.toggle('is-off', !cb.checked);
+      }
+      var av = document.createElement('span'); av.className = 'pk-av';
+      if (s.src) av.style.backgroundImage = 'url("' + s.src + '")';
+      li.appendChild(av);
+      var t = document.createElement('span'); t.className = 'pk-tx';
+      t.innerHTML = '<span class="a"></span><span class="b"></span>';
+      t.firstChild.textContent = s.name;
+      t.lastChild.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
+      li.appendChild(t);
+      if (s.att === 'absent') { var ab = document.createElement('i'); ab.className = 'pk-ab'; ab.textContent = 'Vắng'; li.appendChild(ab); }
+      var g = document.createElement('button'); g.type = 'button'; g.className = 'pk-go1'; g.title = 'Tới dòng SV'; g.textContent = '↗';
+      g.addEventListener('click', function () { goRow(s); });
+      li.appendChild(g);
+      if (ord) {
+        var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'pk-rm'; rm.title = 'Bỏ khỏi thứ tự (trả về danh sách quay)'; rm.textContent = '×';
+        rm.addEventListener('click', function () { store.list.splice(store.list.indexOf(s.code), 1); save(); render(); });
+        li.appendChild(rm);
+      }
+      bindDrag(li, h);
+      return li;
     }
-    function update() {
-      store.onlyIn = oIn.checked; store.noRepeat = oRep.checked; save();
+    function counts() {
       var n = pool().length;
+      d.querySelector('.n1').textContent = '(' + store.list.length + ')';
+      d.querySelector('.n2').textContent = '(' + n + '/' + (all.length - store.list.length) + ' được tick)';
       cnt.textContent = n + ' SV trong lượt quay';
       go.disabled = spinning || !n;
-      if (!n && !spinning) { nm.textContent = 'Không còn SV để quay'; mt.textContent = 'Bỏ bớt điều kiện hoặc Xoá lượt đã quay'; card.classList.remove('is-final'); }
+      if (!n && !spinning && !chosen) { nm.textContent = 'Không còn SV để quay'; mt.textContent = 'Tick thêm SV ở danh sách bên phải'; card.classList.remove('is-final'); }
+    }
+    function render() {
+      ordEl.innerHTML = ''; poolEl.innerHTML = '';
+      store.list.forEach(function (c, i) { ordEl.appendChild(item(byCode[c], true, i)); });
+      if (!store.list.length) { var e = document.createElement('li'); e.className = 'pk-empty'; e.textContent = 'Chưa có ai. Bấm Quay, hoặc kéo SV từ dưới lên đây.'; ordEl.appendChild(e); }
+      store.order.forEach(function (c) { if (!inOrder(c)) poolEl.appendChild(item(byCode[c], false)); });
+      counts();
+    }
+    // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
+    var drag = null;
+    function bindDrag(li, handle) {
+      handle.addEventListener('mousedown', function () { li.draggable = true; });
+      li.addEventListener('dragstart', function (e) {
+        drag = li; li.classList.add('is-drag');
+        e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.c); } catch (x) {}
+      });
+      li.addEventListener('dragend', function () {
+        li.draggable = false; li.classList.remove('is-drag');
+        if (!drag) return; drag = null; commit();
+      });
+    }
+    [ordEl, poolEl].forEach(function (ul) {
+      ul.addEventListener('dragover', function (e) {
+        if (!drag) return; e.preventDefault();
+        var emp = ul.querySelector('.pk-empty'); if (emp) emp.remove();
+        var items = [].slice.call(ul.querySelectorAll('.pk-it:not(.is-drag)')), before = null;
+        for (var i = 0; i < items.length; i++) {
+          var r = items[i].getBoundingClientRect();
+          if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
+        }
+        if (before) { if (drag.nextSibling !== before) ul.insertBefore(drag, before); }
+        else if (ul.lastElementChild !== drag) ul.appendChild(drag);
+      });
+      ul.addEventListener('drop', function (e) { e.preventDefault(); });
+    });
+    function commit() {
+      store.list = [].map.call(ordEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
+      var poolCodes = [].map.call(poolEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
+      store.order = poolCodes.concat(store.order.filter(function (c) { return poolCodes.indexOf(c) < 0; }));
+      save(); render();
     }
     function spin() {
       var p = pool(); if (spinning || !p.length) return;
-      spinning = true; chosen = null; to.disabled = true; update();
+      spinning = true; chosen = null; to.disabled = true; counts();
       var win = p[rand(p.length)];
       var steps = 26 + rand(8), i = 0, k = rand(p.length);
       card.classList.add('is-spin');
@@ -732,31 +891,41 @@
         if (i >= steps) {
           card.classList.remove('is-spin');
           show(win, true); chosen = win; spinning = false;
-          store.list.push(win.code); save(); renderHist(); update();
+          store.list.push(win.code); save(); render();
           to.disabled = false; go.textContent = 'Quay tiếp';
+          var ni = ordEl.querySelector('.is-new'); if (ni) ni.scrollIntoView({ block: 'nearest' });
           return;
         }
         k = (k + 1 + rand(Math.max(1, p.length - 1))) % p.length;
         if (p.length > 1 && p[k] === win && i > steps - 3) k = (k + 1) % p.length;
         show(p[k], false);
-        var t = i / steps; // chậm dần: 45ms -> ~420ms
-        setTimeout(step, 45 + Math.pow(t, 3) * 380);
+        setTimeout(step, 45 + Math.pow(i / steps, 3) * 380);
       })();
     }
     function goRow(s) { close(); s.tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); flashRowAfterScroll(s.tr); }
     function close() { document.removeEventListener('keydown', onKey, true); d.remove(); }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
-      else if ((e.key === ' ' || e.key === 'Enter') && !(e.target && /INPUT|BUTTON/.test(e.target.tagName) && e.key === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); spin(); }
+      else if (e.key === ' ' && !(e.target && /INPUT|BUTTON/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); spin(); }
     }
     document.addEventListener('keydown', onKey, true);
-    d.addEventListener('click', function (e) { if (e.target === d) close(); });
+    d.addEventListener('mousedown', function (e) { if (e.target === d) close(); });
     d.querySelector('.pk-x').addEventListener('click', close);
     go.addEventListener('click', spin);
     to.addEventListener('click', function () { if (chosen) goRow(chosen); });
-    d.querySelector('.pk-reset').addEventListener('click', function () { store.list = []; save(); renderHist(); update(); });
-    oIn.addEventListener('change', update); oRep.addEventListener('change', update);
-    renderHist(); update();
+    d.querySelector('.pk-reset').addEventListener('click', function () { store.list = []; chosen = null; save(); render(); });
+    d.querySelectorAll('[data-sel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var m = b.dataset.sel;
+        store.off = all.filter(function (s) {
+          if (m === 'all') return false;
+          if (m === 'none') return true;
+          return !(s.att === 'present' || s.att === 'late');
+        }).map(function (s) { return s.code; });
+        save(); render();
+      });
+    });
+    render();
   }
 
   // Chân trang: cạnh "Version 1.0" của trang, ghi thêm phiên bản tiện ích đang chạy
@@ -1054,6 +1223,7 @@
     setupDock();
     setupLangToggle();
     setupPicker();
+    setupNoteSuggest();
     showExtVersion();
     translateVi();
     var trT = 0;
