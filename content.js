@@ -245,6 +245,10 @@
     if (codeTd && !codeTd.dataset.e360xCode) {
       codeTd.dataset.e360xCode = '1';
       codeTd.querySelectorAll('br').forEach(function (br) { var s = document.createElement('span'); s.className = 'e360x-sep'; s.textContent = ' · '; br.replaceWith(s); });
+      // Ẩn phần "USB:01" (vẫn giữ trong trang để tìm SV theo số máy)
+      [].slice.call(codeTd.childNodes).forEach(function (n) {
+        if (n.nodeType === 3 && /USB/i.test(n.textContent)) { var u = document.createElement('span'); u.className = 'e360x-usb'; n.replaceWith(u); u.appendChild(n); }
+      });
     }
     var ready = !!tr.querySelector('a.btn, button.btn');
     tr.classList.toggle('e360x-ready', ready);
@@ -640,77 +644,137 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
-  // ===== Gợi ý nhận xét nộp bài: mỗi dòng đã nhận xét cho 1 SV thành nút gợi ý dưới ô của các SV khác =====
-  var NS_KEY = 'e360x-out-notes', nsTimer = 0;
-  function nsSchedule() { clearTimeout(nsTimer); nsTimer = setTimeout(nsRefresh, 250); }
+  // ===== Nhận xét nộp bài: 2 ô Khen (+) / Chê (-) ghép vào ô gốc của trang, kèm gợi ý riêng cho từng ô =====
+  // Ô gốc (ẩn) giữ nội dung gửi lên: mỗi dòng khen bắt đầu "+ ", mỗi dòng chê bắt đầu "- ". Nút Lưu của trang vẫn đọc ô gốc.
+  var nsTimer = 0, NS_KEYS = { pos: 'e360x-out-pos', neg: 'e360x-out-neg' };
+  function nsSchedule() { clearTimeout(nsTimer); nsTimer = setTimeout(nsRefresh, 200); }
   function nsLines(t) {
     return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); })
-      .filter(function (l) { return l.length >= 2 && l.length <= 150; });
+      .filter(function (l) { return l.length >= 1 && l.length <= 200; });
   }
-  function nsStored() { try { return JSON.parse(localStorage.getItem(NS_KEY) || '[]'); } catch (e) { return []; } }
-  function nsSave(a) { try { localStorage.setItem(NS_KEY, JSON.stringify(a.slice(0, 40))); } catch (e) {} }
-  function nsRemember(lines) {
+  function nsParse(v) {
+    var r = { pos: [], neg: [] };
+    nsLines(v).forEach(function (l) {
+      if (/^[-–−]/.test(l)) r.neg.push(l.replace(/^[-–−]\s*/, ''));
+      else r.pos.push(l.replace(/^\+\s*/, ''));
+    });
+    r.pos = r.pos.filter(Boolean); r.neg = r.neg.filter(Boolean);
+    return r;
+  }
+  function nsStored(k) { try { return JSON.parse(localStorage.getItem(NS_KEYS[k]) || '[]'); } catch (e) { return []; } }
+  function nsSave(k, a) { try { localStorage.setItem(NS_KEYS[k], JSON.stringify(a.slice(0, 40))); } catch (e) {} }
+  function nsRemember(k, lines) {
+    lines = lines.filter(function (l) { return l.length >= 2; });
     if (!lines.length) return;
-    var a = nsStored().filter(function (l) { return lines.indexOf(l) < 0; });
-    nsSave(lines.concat(a));
+    nsSave(k, lines.concat(nsStored(k).filter(function (l) { return lines.indexOf(l) < 0; })));
   }
-  function nsAreas() { return document.querySelectorAll('#checkInTable textarea[id^="txtAreaCheckOut"]'); }
+  function nsOrigs() { return document.querySelectorAll('#checkInTable textarea[id^="txtAreaCheckOut"]'); }
+  // Tạo 2 ô cho từng ô gốc (1 lần), điền từ nội dung đã lưu
+  function nsBuild(orig) {
+    if (orig.dataset.e360xPn) return orig.parentNode.querySelector('.e360x-pn');
+    orig.dataset.e360xPn = '1';
+    orig.classList.add('e360x-pn-orig');
+    var w = document.createElement('div'); w.className = 'e360x-pn';
+    ['pos', 'neg'].forEach(function (k) {
+      var ta = document.createElement('textarea');
+      ta.className = 'e360x-pn-' + k; ta.rows = 2; ta.dataset.k = k;
+      ta.placeholder = k === 'pos' ? 'Khen (mỗi dòng 1 ý)' : 'Chê (mỗi dòng 1 ý)';
+      var box = document.createElement('div'); box.className = 'e360x-sug'; box.dataset.k = k;
+      w.appendChild(ta); w.appendChild(box);
+    });
+    var r = nsParse(orig.value);
+    w.querySelector('.e360x-pn-pos').value = r.pos.join('\n');
+    w.querySelector('.e360x-pn-neg').value = r.neg.join('\n');
+    orig.insertAdjacentElement('afterend', w);
+    return w;
+  }
+  function nsCompose(w) {
+    var orig = w.previousElementSibling;
+    if (!orig || !orig.classList.contains('e360x-pn-orig')) return;
+    var pos = nsLines(w.querySelector('.e360x-pn-pos').value), neg = nsLines(w.querySelector('.e360x-pn-neg').value);
+    var v = pos.map(function (l) { return '+ ' + l; }).concat(neg.map(function (l) { return '- ' + l; })).join('\n');
+    if (orig.value === v) return;
+    orig.value = v;
+    orig.dispatchEvent(new Event('input', { bubbles: true }));
+    orig.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function nsBadge(tr, p, n) {
+    var td = tr.children[3]; if (!td) return;
+    var b = td.querySelector('.e360x-pnc');
+    if (!b) { b = document.createElement('span'); b.className = 'e360x-pnc'; td.appendChild(b); }
+    // Chữ đặt bằng CSS (attr) để không lẫn vào tên SV khi đọc innerText
+    if (p) b.dataset.p = '+' + p; else delete b.dataset.p;
+    if (n) b.dataset.n = '−' + n; else delete b.dataset.n;
+  }
   function nsRefresh() {
-    var areas = nsAreas(); if (!areas.length) return;
-    // Dòng đang có trên trang (đếm số SV dùng) + dòng đã dùng trước đây (lưu trong máy)
-    var cnt = {}, order = [];
-    areas.forEach(function (ta) {
-      var seen = {};
-      nsLines(ta.value).forEach(function (l) {
-        if (seen[l]) return; seen[l] = 1;
-        if (!cnt[l]) { cnt[l] = 0; order.push(l); } cnt[l]++;
+    var origs = nsOrigs(); if (!origs.length) return;
+    var ws = [], cnt = { pos: {}, neg: {} }, order = { pos: [], neg: [] }, tp = 0, tn = 0;
+    origs.forEach(function (o) {
+      var w = nsBuild(o); ws.push(w);
+      var pos = nsLines(w.querySelector('.e360x-pn-pos').value), neg = nsLines(w.querySelector('.e360x-pn-neg').value);
+      tp += pos.length; tn += neg.length;
+      var tr = o.closest('tr'); if (tr) nsBadge(tr, pos.length, neg.length);
+      [['pos', pos], ['neg', neg]].forEach(function (x) {
+        var k = x[0], seen = {};
+        x[1].forEach(function (l) {
+          if (seen[l]) return; seen[l] = 1;
+          if (!cnt[k][l]) { cnt[k][l] = 0; order[k].push(l); } cnt[k][l]++;
+        });
       });
     });
-    order.sort(function (a, b) { return cnt[b] - cnt[a]; });
-    nsStored().forEach(function (l) { if (!cnt[l]) { cnt[l] = 0; order.push(l); } });
-    areas.forEach(function (ta) {
-      var box = ta.parentNode.querySelector('.e360x-sug');
-      if (!box) { box = document.createElement('div'); box.className = 'e360x-sug'; ta.insertAdjacentElement('afterend', box); }
-      var mine = nsLines(ta.value);
-      var list = order.filter(function (l) { return mine.indexOf(l) < 0; }).slice(0, 8);
-      var key = list.join('\n');
-      if (box.dataset.k === key) return;
-      box.dataset.k = key; box.innerHTML = '';
-      list.forEach(function (l) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = l;
-        b.title = 'Thêm dòng này vào nhận xét' + (cnt[l] ? ' (đang dùng cho ' + cnt[l] + ' SV)' : '');
-        var s = document.createElement('span'); s.textContent = '+ ' + l; b.appendChild(s);
-        if (!cnt[l]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
-        box.appendChild(b);
+    ['pos', 'neg'].forEach(function (k) {
+      order[k].sort(function (a, b) { return cnt[k][b] - cnt[k][a]; });
+      nsStored(k).forEach(function (l) { if (!cnt[k][l]) { cnt[k][l] = 0; order[k].push(l); } });
+    });
+    // Tổng ở tiêu đề cột
+    var th = document.querySelectorAll('#checkInTable thead th')[10];
+    if (th) {
+      var hb = th.querySelector('.e360x-pnc');
+      if (!hb) { hb = document.createElement('span'); hb.className = 'e360x-pnc'; th.appendChild(hb); }
+      hb.dataset.p = '+' + tp; hb.dataset.n = '−' + tn;
+    }
+    ws.forEach(function (w) {
+      w.querySelectorAll('.e360x-sug').forEach(function (box) {
+        var k = box.dataset.k;
+        var mine = nsLines(w.querySelector('.e360x-pn-' + k).value);
+        var list = order[k].filter(function (l) { return mine.indexOf(l) < 0 && l.length >= 2; }).slice(0, 6);
+        var key = list.join('\n');
+        if (box.dataset.key === key) return;
+        box.dataset.key = key; box.innerHTML = '';
+        list.forEach(function (l) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = l;
+          b.title = 'Thêm dòng này' + (cnt[k][l] ? ' (đang dùng cho ' + cnt[k][l] + ' SV)' : '');
+          var s = document.createElement('span'); s.textContent = (k === 'pos' ? '+ ' : '− ') + l; b.appendChild(s);
+          if (!cnt[k][l]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
+          box.appendChild(b);
+        });
       });
     });
   }
   function setupNoteSuggest() {
     if (!document.getElementById('checkInTable')) return;
     document.addEventListener('input', function (e) {
-      if (e.target.matches && e.target.matches('textarea[id^="txtAreaCheckOut"]')) nsSchedule();
+      var t = e.target;
+      if (t.classList && (t.classList.contains('e360x-pn-pos') || t.classList.contains('e360x-pn-neg'))) { nsCompose(t.parentNode); nsSchedule(); }
     }, true);
     document.addEventListener('focusout', function (e) {
-      if (e.target.matches && e.target.matches('textarea[id^="txtAreaCheckOut"]')) { nsRemember(nsLines(e.target.value)); nsSchedule(); }
+      var t = e.target;
+      if (t.classList && t.dataset && t.dataset.k && t.parentNode.classList.contains('e360x-pn')) { nsRemember(t.dataset.k, nsLines(t.value)); nsSchedule(); }
     }, true);
     document.addEventListener('mousedown', function (e) {
-      if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault(); // giữ con trỏ trong ô đang gõ
+      if (e.target.closest && e.target.closest('.e360x-sg')) e.preventDefault();
     }, true);
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('.e360x-sg'); if (!b) return;
       e.preventDefault();
-      var l = b.dataset.l;
-      if (e.target.classList.contains('e360x-sgx')) {
-        nsSave(nsStored().filter(function (x) { return x !== l; })); nsSchedule(); return;
-      }
-      var ta = b.parentNode.previousElementSibling;
-      if (!ta || ta.tagName !== 'TEXTAREA') return;
+      var box = b.parentNode, k = box.dataset.k, l = b.dataset.l;
+      if (e.target.classList.contains('e360x-sgx')) { nsSave(k, nsStored(k).filter(function (x) { return x !== l; })); nsSchedule(); return; }
+      var ta = box.previousElementSibling; if (!ta || ta.tagName !== 'TEXTAREA') return;
       var v = ta.value.replace(/\s+$/, '');
       ta.value = v ? v + '\n' + l : l;
-      ta.dispatchEvent(new Event('input', { bubbles: true }));
-      ta.dispatchEvent(new Event('change', { bubbles: true }));
+      nsCompose(ta.parentNode);
       ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
-      nsRemember([l]); nsSchedule();
+      nsRemember(k, [l]); nsSchedule();
     }, true);
     nsRefresh();
   }
