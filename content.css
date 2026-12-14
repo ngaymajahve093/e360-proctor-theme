@@ -860,7 +860,7 @@ html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !import
 @keyframes e360x-row-bar { 0%, 100% { box-shadow: inset 0 0 0 transparent; } 12%, 75% { box-shadow: inset 5px 0 0 var(--x-accent); } }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td { animation: e360x-row-tint 2.5s ease-out; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:first-child { animation: e360x-row-tint 2.5s ease-out, e360x-row-bar 2.5s ease-out; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.8s cubic-bezier(.34,1.56,.64,1); position: relative; z-index: 2; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .imgAvatar { animation: e360x-pop-img 1.6s ease-in-out; position: relative; z-index: 2; }
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash > td:nth-child(4) { font-weight: 700; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-nm { display: inline-block; }
-html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .e360x-nm { animation: e360x-pop-name 1.8s cubic-bezier(.34,1.56,.64,1); transform-origin: left center; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-flash .e360x-nm { animation: e360x-pop-name 1.6s ease-in-out; transform-origin: left center; }
