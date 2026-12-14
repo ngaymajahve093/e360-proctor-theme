@@ -937,15 +937,14 @@
     signed.forEach(function (x) { x.tr.classList.add('e360x-signed'); });
     base.forEach(function (x) { if (signed.indexOf(x) < 0) x.tr.classList.remove('e360x-signed'); });
     var grouped = base.filter(function (x) { return gOf(x) && signed.indexOf(x) < 0; }), rest = base.filter(function (x) { return !gOf(x) && signed.indexOf(x) < 0; });
-    // Nhóm đã có người được chấm điểm lên trên cùng; SV trong nhóm đó còn 0 điểm thì tô đỏ nút Nhập điểm
+    // Nhóm xếp theo tên (Nhóm 1, 2, 3...); SV trong nhóm đã có người được chấm mà còn 0 điểm thì tô đỏ nút Nhập điểm
     var done = {};
     base.forEach(function (x) { if (gOf(x) && (grpScore(x.tr) || grpSigned(x.tr))) done[gOf(x).toLowerCase()] = 1; });
     base.forEach(function (x) {
       var g = gOf(x).toLowerCase(), miss = !!(g && done[g] && !grpScore(x.tr) && !grpSigned(x.tr));
       if (miss) x.tr.dataset.e360xMiss = '1'; else delete x.tr.dataset.e360xMiss;
     });
-    var dOf = function (x) { return done[gOf(x).toLowerCase()] ? 0 : 1; };
-    grouped.sort(function (a, b) { return dOf(a) - dOf(b) || gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
+    grouped.sort(function (a, b) { return gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
     var seq = grouped.concat(rest, signed).map(function (x) { return x.tr; });
     dockMarks();
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
