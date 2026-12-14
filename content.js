@@ -654,11 +654,13 @@
     if (window.top !== window || !window.chrome || !chrome.storage) return;
     chrome.storage.local.get(GT_KEY, function (r) {
       GT = (r && r[GT_KEY]) || null; gtRun();
-      if (GT && Date.now() - GT.ts < 2 * 3600e3) return;
+      if (GT && Date.now() - GT.ts < 4 * 3600e3) return;
       GT_ST = 'loading';
       sendBg({ type: 'e360x-gt' }).then(function (res) {
         var n = res && res.html ? gtParse(new DOMParser().parseFromString(res.html, 'text/html')) : null;
-        if (n) { gtSave(n); GT_ST = ''; } else GT_ST = 'login';
+        if (n) { gtSave(n); GT_ST = ''; }
+        else if (res && res.opened) setTimeout(function () { if (GT_ST === 'loading') { GT_ST = 'login'; gtRun(); } }, 42000);   // tab nền GV đang đọc
+        else GT_ST = 'login';
         gtRun();
       });
     });

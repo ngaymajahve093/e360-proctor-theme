@@ -17,7 +17,9 @@
     chrome.storage.local.get('e360x-gt', function (r) {
       var old = (r && r['e360x-gt'] && r['e360x-gt'].map) || {}, lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
       Object.keys(old).forEach(function (k) { if (!(k in map) && k.slice(0, 10) >= lim) map[k] = old[k]; });
-      chrome.storage.local.set({ 'e360x-gt': { ts: Date.now(), me: me, map: map } });
+      chrome.storage.local.set({ 'e360x-gt': { ts: Date.now(), me: me, map: map } }, function () {
+        try { chrome.runtime.sendMessage({ type: 'e360x-gt-done' }); } catch (e) { }
+      });
     });
     return true;
   }

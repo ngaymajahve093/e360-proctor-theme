@@ -30,6 +30,7 @@ async function check(force) {
   return { current: cur, latest: latest || cur, hasUpdate: !!latest && newer(latest, cur), notes, zip: ZIP, page: PAGE };
 }
 
+let gtTab = 0;
 api.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'e360x-check') {
     check(!!msg.force).then(reply, (e) => reply({ error: String(e.message || e), current: api.runtime.getManifest().version, zip: ZIP, page: PAGE }));
@@ -50,10 +51,23 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (msg && msg.type === 'e360x-gt') {
     // Lấy trang Bảng điều khiển GV (bảng "Lịch thi 7 ngày tới") bằng phiên đăng nhập sẵn có; không đăng nhập hộ
+    // Không lấy được (Cloudflare/hết phiên) thì mở tab nền GV: gv.js đọc bảng, lưu, rồi tab tự đóng
+    const viaTab = (why) => {
+      chrome.storage.local.set({ 'e360x-gt-err': why + ' @' + new Date().toISOString() });
+      chrome.tabs.create({ url: 'https://gv.poly.edu.vn/admin', active: false }, (tab) => {
+        if (!tab) return reply({ ok: false, error: why });
+        gtTab = tab.id; setTimeout(() => { if (gtTab === tab.id) { chrome.tabs.remove(tab.id, () => void chrome.runtime.lastError); gtTab = 0; } }, 40000);
+        reply({ ok: false, opened: true, error: why });
+      });
+    };
     fetch('https://gv.poly.edu.vn/admin', { credentials: 'include', cache: 'no-store' })
-      .then((r) => r.text().then((html) => reply({ ok: r.ok, url: r.url, html: /Giám thị 2/.test(html) ? html : '' })))
-      .catch((e) => reply({ ok: false, error: String(e.message || e) }));
+      .then((r) => r.text().then((html) => /Giám thị 2/.test(html) ? reply({ ok: true, html }) : viaTab('fetch ' + r.status + ' ' + r.url.split('?')[0])))
+      .catch((e) => viaTab(String(e.message || e)));
     return true;
+  }
+  if (msg && msg.type === 'e360x-gt-done') {
+    if (sender.tab && sender.tab.id === gtTab) { chrome.tabs.remove(gtTab, () => void chrome.runtime.lastError); gtTab = 0; }
+    return;
   }
   if (msg && msg.type === 'e360x-open') {
     try {
