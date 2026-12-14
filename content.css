@@ -1259,3 +1259,9 @@ html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca, html.e360x-on:not(#e
 html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-ca::after,
 html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt1::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt1::after,
 html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt2::before, html.e360x-on:not(#e360x) #scheduleTable thead th.e360x-gt2::after { display: none !important; }
+/* Trang Ca thi: GT1/GT2 căn giữa; ẩn cột GT gốc (số thứ tự giám thị) */
+html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt2,
+html.e360x-on:not(#e360x) #scheduleTable td.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable td.e360x-gt2,
+html.e360x-on:not(#e360x) .e360x-sched th.c-gt, html.e360x-on:not(#e360x) .e360x-sched td.c-gt { text-align: center !important; }
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > thead > tr > th:nth-child(4),
+html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(4) { display: none !important; }
