@@ -34,10 +34,10 @@
       '::view-transition-new(e360x-main) { animation: e360x-vt-in .45s cubic-bezier(.2,.8,.2,1) both; }' +
       'html:active-view-transition-type(e360x-up)::view-transition-old(e360x-main) { animation-name: e360x-vt-out-up; }' +
       'html:active-view-transition-type(e360x-up)::view-transition-new(e360x-main) { animation-name: e360x-vt-in-up; }' +
-      '@keyframes e360x-vt-out { to { opacity: 0; transform: translateY(-36px); } }' +
-      '@keyframes e360x-vt-in { from { opacity: 0; transform: translateY(56px); } }' +
-      '@keyframes e360x-vt-out-up { to { opacity: 0; transform: translateY(36px); } }' +
-      '@keyframes e360x-vt-in-up { from { opacity: 0; transform: translateY(-56px); } }' +
+      '@keyframes e360x-vt-out { to { opacity: 0; transform: translateY(-60px); } }' +
+      '@keyframes e360x-vt-in { from { opacity: 0; transform: translateY(90px); } }' +
+      '@keyframes e360x-vt-out-up { to { opacity: 0; transform: translateY(60px); } }' +
+      '@keyframes e360x-vt-in-up { from { opacity: 0; transform: translateY(-90px); } }' +
       '@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }';
     (document.head || root).appendChild(st);
     function menuIndex() {
@@ -51,6 +51,7 @@
       try { sessionStorage.setItem('e360x-mi', String(menuIndex())); } catch (x) {}
     });
     window.addEventListener('pagereveal', function (e) {
+      try { sessionStorage.setItem('e360x-vt-last', (e.viewTransition ? 'vt' : 'none') + '|' + root.className); } catch (x) {}
       if (!e.viewTransition) return;
       if (!root.classList.contains('e360x-on')) { e.viewTransition.skipTransition(); return; }
       var from = -1; try { from = parseInt(sessionStorage.getItem('e360x-mi'), 10); } catch (x) {}
