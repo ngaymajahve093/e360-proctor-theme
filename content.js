@@ -1567,7 +1567,10 @@
       var key = kv(mode === 'sv' ? x[by] : x.avg[by]);
       if (!(mode === 'grp' && x.none)) { if (prev === null || key !== prev) rank = i + 1; prev = key; }
       var row = el('div', 'rk-row' + (rank <= 3 && !(mode === 'grp' && x.none) ? ' top' + rank : ''));
-      row.appendChild(el('div', 'rk-no', mode === 'grp' && x.none ? '–' : String(rank)));
+      var noTop = !(mode === 'grp' && x.none) && rank <= 3 && key > -1e9;   // top 1-2-3: cúp vàng / huy chương bạc / đồng
+      var no = el('div', 'rk-no' + (noTop ? ' rk-cup' : ''), mode === 'grp' && x.none ? '–' : noTop ? ['🏆', '🥈', '🥉'][rank - 1] : String(rank));
+      if (noTop) no.title = 'Hạng ' + rank;
+      row.appendChild(no);
       if (mode === 'sv') {
         row.dataset.code = x.code;
         var av = el('div', 'rk-av'); if (x.img) { var im = el('img'); im.src = x.img; av.appendChild(im); } row.appendChild(av);
