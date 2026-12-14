@@ -1076,5 +1076,5 @@ html.e360x-on.e360x-cw-moved:not(#e360x) #checkInWindowPanel { display: none !im
 #e360x-cw .cw-bl { margin-top: 6px; font-size: 11.5px; color: #6e6e73; }
 #e360x-cw .checkin-window-progress { display: block !important; height: 7px !important; margin: 3px 0 2px !important; border-radius: 999px !important; background: #e5e5ea !important; overflow: hidden; width: auto !important; }
 #e360x-cw .checkin-window-progress > div { height: 100% !important; border-radius: 999px; transition: width .6s ease; }
-#e360x-cw .cw-r:last-of-type { margin-top: 3px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
-#e360x-cw .cw-r:last-of-type b { color: #d70015; }
+#e360x-cw .cw-r:has(+ .cw-bl) { margin-top: 3px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
+#e360x-cw .cw-r:has(+ .cw-bl) b { color: #d70015; }
