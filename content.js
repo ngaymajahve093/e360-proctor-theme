@@ -664,7 +664,7 @@
   function nsStored(k) { try { return JSON.parse(localStorage.getItem(NS_KEYS[k]) || '[]'); } catch (e) { return []; } }
   function nsSave(k, a) { try { localStorage.setItem(NS_KEYS[k], JSON.stringify(a.slice(0, 40))); } catch (e) {} }
   function nsRemember(k, lines) {
-    lines = lines.filter(function (l) { return l.length >= 2; });
+    lines = lines.filter(function (l) { return l.length >= 1; });
     if (!lines.length) return;
     nsSave(k, lines.concat(nsStored(k).filter(function (l) { return lines.indexOf(l) < 0; })));
   }
@@ -738,7 +738,7 @@
       w.querySelectorAll('.e360x-sug').forEach(function (box) {
         var k = box.dataset.k;
         var mine = nsLines(w.querySelector('.e360x-pn-' + k).value);
-        var list = order[k].filter(function (l) { return mine.indexOf(l) < 0 && l.length >= 2; }).slice(0, 6);
+        var list = order[k].filter(function (l) { return mine.indexOf(l) < 0; }).slice(0, 6);
         var key = list.join('\n');
         if (box.dataset.key === key) return;
         box.dataset.key = key; box.innerHTML = '';
