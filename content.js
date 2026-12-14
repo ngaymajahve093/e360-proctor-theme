@@ -982,7 +982,53 @@
   // ===== Nhận xét nộp bài: 2 cột Khen / Chê, mỗi ý 1 dòng kèm số điểm (mặc định 1), gợi ý riêng cho từng cột =====
   // Ô gốc (ẩn) giữ nội dung gửi lên, mỗi dòng: "+ ý" (1 điểm) hoặc "+2 ý" (2 điểm); chê là "- ý" / "-0.5 ý".
   // Nút Lưu của trang vẫn đọc ô gốc.
-  var nsTimer = 0, NS_KEYS = { pos: 'e360x-out-pos', neg: 'e360x-out-neg' };
+  var nsTimer = 0, NS_KEYS = { pos: 'e360x-out-pos', neg: 'e360x-out-neg' }, DEF_KEYS = { pos: 'e360x-def-pos', neg: 'e360x-def-neg' };
+  // Gợi ý chỉ dùng trong 1 ca thi: khóa lưu theo mã ca ("14/12/2026.AE21301.P1006.3"); sang ca mới thì xóa gợi ý ca cũ
+  function nsScopeCa() {
+    var info = document.querySelector('.checkin-window-info');
+    var ca = info ? (info.textContent.split('|')[0] || '').replace(/\s+/g, '').trim() : '';
+    if (!ca) return;
+    NS_KEYS = { pos: 'e360x-out-pos@' + ca, neg: 'e360x-out-neg@' + ca };
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--) {
+        var k = localStorage.key(i);
+        if (/^e360x-out-(pos|neg)(@|$)/.test(k) && k !== NS_KEYS.pos && k !== NS_KEYS.neg) localStorage.removeItem(k);
+      }
+    } catch (e) {}
+  }
+  // Ý mặc định (lớp nào cũng có): nhập ở khu vực bên trái, mỗi dòng 1 ý, có thể ghi điểm ở đầu dòng: "2 Bản vẽ đẹp"
+  function nsDefaults(k) {
+    var s = ''; try { s = localStorage.getItem(DEF_KEYS[k]) || ''; } catch (e) {}
+    var out = [], seen = {};
+    s.split('\n').forEach(function (l) {
+      var m = l.trim().match(/^([+\-–−]?\s*(\d+(?:[.,]\d+)?))?\s*(.*)$/);
+      var t = nsClean(m ? m[3] : ''), p = m && m[2] ? nsNum(m[2]) : 1;
+      if (t && !seen[t]) { seen[t] = 1; out.push({ t: t, p: p }); }
+    });
+    return out;
+  }
+  function setupDefaults() {
+    var menu = document.querySelector('.main-sidebar .sidebar-menu');
+    if (!document.getElementById('checkInTable') || !menu || document.getElementById('e360x-def')) return;
+    var li = document.createElement('li'); li.id = 'e360x-def';
+    var det = document.createElement('details'); li.appendChild(det);
+    try { det.open = localStorage.getItem('e360x-def-open') !== '0'; } catch (e) {}
+    det.addEventListener('toggle', function () { try { localStorage.setItem('e360x-def-open', det.open ? '1' : '0'); } catch (e) {} });
+    var sm = document.createElement('summary'); sm.textContent = 'Ý mặc định (mọi lớp)'; det.appendChild(sm);
+    [['pos', 'Khen', 'VD:\nThuyết trình rõ ràng\n2 Bản vẽ 3D đẹp'], ['neg', 'Chê', 'VD:\nKhông hiểu rõ code\n0.5 Trễ giờ']].forEach(function (x) {
+      var lb = document.createElement('label'); lb.className = 'def-' + x[0]; lb.textContent = x[1];
+      var ta = document.createElement('textarea'); ta.rows = 4; ta.placeholder = x[2]; ta.spellcheck = false;
+      try { ta.value = localStorage.getItem(DEF_KEYS[x[0]]) || ''; } catch (e) {}
+      ta.addEventListener('input', function () {
+        try { localStorage.setItem(DEF_KEYS[x[0]], ta.value); } catch (e) {}
+        nsSchedule();
+      });
+      lb.appendChild(ta); det.appendChild(lb);
+    });
+    var hint = document.createElement('div'); hint.className = 'def-hint'; hint.textContent = 'Mỗi dòng 1 ý; số ở đầu dòng là điểm (mặc định 1).'; det.appendChild(hint);
+    var after = document.getElementById('e360x-cw');
+    if (after) after.insertAdjacentElement('afterend', li); else menu.insertBefore(li, menu.firstChild);
+  }
   function nsSchedule() { clearTimeout(nsTimer); nsTimer = setTimeout(nsRefresh, 200); }
   function nsNum(s) {
     var n = parseFloat(String(s == null ? '' : s).replace(',', '.'));
@@ -1118,9 +1164,12 @@
         });
       });
     });
+    var isDef = {};
     ['pos', 'neg'].forEach(function (k) {
       order[k].sort(function (a, b) { return cnt[k][b] - cnt[k][a]; });
-      nsStored(k).forEach(function (x) { if (!cnt[k][x.t]) { cnt[k][x.t] = 0; pts[k][x.t] = x.p; order[k].push(x.t); } });
+      var defs = {}; nsDefaults(k).forEach(function (x) { defs[x.t] = 1; if (!cnt[k][x.t]) { cnt[k][x.t] = 0; pts[k][x.t] = x.p; order[k].push(x.t); } });
+      isDef[k] = defs;
+      nsStored(k).forEach(function (x) { if (!cnt[k][x.t] && !defs[x.t]) { cnt[k][x.t] = 0; pts[k][x.t] = x.p; order[k].push(x.t); } });
     });
     var th = document.querySelectorAll('#checkInTable thead th')[10];
     if (th) nsBadge(th, tp, tn, true);
@@ -1130,7 +1179,7 @@
         var k = box.dataset.k;
         var mine = nsItems(box.parentNode).map(function (x) { return x.t; });
         var list = order[k].filter(function (t) { return mine.indexOf(t) < 0; }).slice(0, 30);
-        var key = list.map(function (t) { return t + '|' + pts[k][t] + '|' + (cnt[k][t] ? 1 : 0); }).join('\n');
+        var key = list.map(function (t) { return t + '|' + pts[k][t] + '|' + (cnt[k][t] ? 1 : 0) + (isDef[k][t] ? 'd' : ''); }).join('\n');
         if (box.dataset.key === key) return;
         box.dataset.key = key; box.innerHTML = '';
         list.forEach(function (t) {
@@ -1138,7 +1187,8 @@
           var b = document.createElement('button'); b.type = 'button'; b.className = 'e360x-sg'; b.dataset.l = t; b.dataset.p = p;
           b.title = 'Thêm ý này (' + nsFmt(p) + ' điểm)' + (cnt[k][t] ? ' · đang dùng cho ' + cnt[k][t] + ' SV' : '');
           var s = document.createElement('span'); s.textContent = (k === 'pos' ? '+' : '−') + (p !== 1 ? nsFmt(p) : '') + ' ' + t; b.appendChild(s);
-          if (!cnt[k][t]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
+          if (isDef[k][t]) { b.classList.add('is-def'); b.title += ' · ý mặc định'; }
+          if (!cnt[k][t] && !isDef[k][t]) { var x = document.createElement('i'); x.className = 'e360x-sgx'; x.title = 'Bỏ gợi ý này'; x.textContent = '×'; b.appendChild(x); }
           box.appendChild(b);
         });
       });
@@ -1752,6 +1802,8 @@
     setupNoteSuggest();
     setupGroups();
     setupCheckinInfo();
+    nsScopeCa();
+    setupDefaults();
     setupScrollBottom();
     setupAvatarView();
     // Nhấn logo trường → về trang chủ (Ca thi)

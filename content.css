@@ -1139,3 +1139,14 @@ html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(8)
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(9) { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; color: inherit; font-size: 14px !important; }
 html.e360x-on:not(#e360x) #scheduleTable.e360x-pc > tbody > tr > td:nth-child(10) { font-weight: 700; color: var(--x-accent-dark); font-size: 14px !important; }
 html.e360x-on #scheduleTable th.e360x-ca { white-space: nowrap; }
+/* Ý mặc định ở cột trái */
+html:not(.e360x-on) #e360x-def { display: none !important; }
+#e360x-def { margin: 0 10px 10px; list-style: none; font: 12.5px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+#e360x-def details { padding: 6px 10px 8px; border-radius: 12px; background: #fff; border: 1px solid #e5e5ea; }
+#e360x-def summary { cursor: pointer; font-weight: 700; color: #1d1d1f; padding: 2px 0; }
+#e360x-def label { display: block; margin-top: 6px; font-weight: 700; }
+#e360x-def .def-pos { color: #1d9d4a; } #e360x-def .def-neg { color: #d70015; }
+#e360x-def textarea { display: block; width: 100%; margin-top: 3px; padding: 5px 7px; border-radius: 8px; border: 1.5px solid; font: 12.5px/1.45 inherit; font-family: inherit; color: #1d1d1f; resize: vertical; background: #fff; }
+#e360x-def .def-pos textarea { border-color: #34c759; } #e360x-def .def-neg textarea { border-color: #ff3b30; }
+#e360x-def .def-hint { margin-top: 5px; color: #8e8e93; font-size: 11px; }
+html.e360x-on .e360x-sg.is-def { border-style: dashed !important; font-weight: 700; }
