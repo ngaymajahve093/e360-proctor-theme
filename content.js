@@ -912,7 +912,7 @@
       w.querySelectorAll('.e360x-sug').forEach(function (box) {
         var k = box.dataset.k;
         var mine = nsItems(box.parentNode).map(function (x) { return x.t; });
-        var list = order[k].filter(function (t) { return mine.indexOf(t) < 0; }).slice(0, 6);
+        var list = order[k].filter(function (t) { return mine.indexOf(t) < 0; }).slice(0, 30);
         var key = list.map(function (t) { return t + '|' + pts[k][t] + '|' + (cnt[k][t] ? 1 : 0); }).join('\n');
         if (box.dataset.key === key) return;
         box.dataset.key = key; box.innerHTML = '';
