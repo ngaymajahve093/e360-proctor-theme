@@ -917,9 +917,11 @@
       m('Môn thi', cw['Môn thi'] || cw['Ca thi']); m('Phòng', cw['Phòng']); m('Lớp', cw['Lớp']); m('Ca', cw['Ca']);
       if (score) m('Điểm ASM', score); if (/đã ký/i.test(signed)) m('Ký', 'Đã ký', 'is-ok');
       if (g) grpApplyColor(box, tr);
-      var w = tr.querySelector('.e360x-pn');
-      var it = w ? { pos: nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')), neg: nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) } : { pos: [], neg: [] };
-      [['pos', '+', 'Điểm cộng'], ['neg', '−', 'Điểm trừ']].forEach(function (x) {
+      // SV vắng thi: không có điểm cộng/trừ, chỉ ghi "VẮNG THI"
+      if (tr.classList.contains('e360x-absent')) { info.appendChild(el('div', 'av-absent', 'VẮNG THI')); box.classList.add('is-absent'); }
+      var w = tr.classList.contains('e360x-absent') ? null : tr.querySelector('.e360x-pn');
+      var it = w ? { pos: nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')), neg: nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) } : null;
+      if (it) [['pos', '+', 'Điểm cộng'], ['neg', '−', 'Điểm trừ']].forEach(function (x) {
         var list = it[x[0]], sum = 0; list.forEach(function (y) { sum += y.p; });
         var sec = el('div', 'av-sec av-' + x[0]); info.appendChild(sec);
         var hd = el('div', 'av-hd'); hd.appendChild(el('span', '', x[2])); hd.appendChild(el('b', '', x[1] + nsFmt(sum))); sec.appendChild(hd);
