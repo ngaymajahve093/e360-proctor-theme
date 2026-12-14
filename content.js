@@ -838,7 +838,11 @@
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
     var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
+    var sx = window.scrollX, sy = window.scrollY;
+    root.style.overflowAnchor = 'none';   // trình duyệt không tự cuộn theo dòng vừa dời
     seq.forEach(function (tr) { tb.appendChild(tr); });
+    if (window.scrollY !== sy) window.scrollTo(sx, sy);
+    setTimeout(function () { root.style.overflowAnchor = ''; }, 700);
     if (animate) {
       seq.forEach(function (tr, i) {
         var dy = first[i] - tr.getBoundingClientRect().top; if (!dy) return;
@@ -860,10 +864,7 @@
       t.classList.add('is-wait');
       setTimeout(function () {
         t.classList.remove('is-wait');
-        if (grpApply(true)) setTimeout(function () {
-          var r = tr.getBoundingClientRect();
-          if (r.top < 80 || r.bottom > innerHeight) tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }, 600);
+        grpApply(true);   // chỉ các dòng trượt, màn hình giữ nguyên vị trí
       }, 1000);
     }, true);
     document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: chỉ lưu, chưa xếp lại
