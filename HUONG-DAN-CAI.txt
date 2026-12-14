@@ -1,4 +1,4 @@
-E360 PROCTOR - GIAO DIỆN MỚI (phiên bản 1.14.0)
+E360 PROCTOR - GIAO DIỆN MỚI (phiên bản 1.15.0)
 
 CÁCH CÀI (Chrome / Edge / Cốc Cốc):
 1. Giải nén file zip ra một thư mục cố định (ví dụ: Documents\E360-Proctor-Theme). Đừng xóa thư mục này sau khi cài.
@@ -14,7 +14,8 @@ SỬ DỤNG:
 
 CẬP NHẬT BẢN MỚI: chép đè các file mới vào thư mục cũ -> vào chrome://extensions bấm nút tải lại (↻) -> F5 trang e360.
 
-CẬP NHẬT TỰ ĐỘNG (từ bản 1.14.0):
-- Khi có bản mới, góc phải dưới trang e360 hiện nút xanh "Có bản x.y.z". Bấm vào để xem hướng dẫn.
-- Cách nhanh: mở thư mục cài tiện ích, chạy file CapNhat.bat (tự tải bản mới từ GitHub và chép đè), rồi quay lại trang e360 bấm "Tải lại tiện ích".
+CẬP NHẬT (từ bản 1.15.0):
+- Ngay sau khi cài lần đầu: mở thư mục tiện ích, chạy CapNhat.bat MỘT LẦN. Việc này bật nút "Cập nhật ngay" cho máy.
+- Từ đó, khi có bản mới, góc phải dưới trang e360 hiện nút xanh "Có bản x.y.z" -> bấm -> bấm "Cập nhật ngay". Xong, trang tự tải lại.
 - Nút tròn ⟳ (phía trên nút Giao diện gốc) để tự kiểm tra cập nhật bất cứ lúc nào.
+- Lần đầu chạy CapNhat.bat, Windows có thể cảnh báo SmartScreen: bấm "More info" -> "Run anyway".

@@ -440,21 +440,38 @@
       if (r.error) body = '<h3>Không kiểm tra được</h3><p class="mut"></p><p>Bản đang dùng: <b>' + escH(r.current) + '</b></p>';
       else if (!r.hasUpdate) body = '<h3>Đang dùng bản mới nhất</h3><p>Phiên bản <b>' + escH(r.current) + '</b>.</p>';
       else body = '<h3>Có bản mới ' + escH(r.latest) + '</h3><p class="mut">Bạn đang dùng bản ' + escH(r.current) + '.</p>' +
-        '<pre class="notes"></pre>' +
-        '<ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
-        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol>';
+        '<pre class="notes"></pre><p class="st mut"></p>' +
+        '<details><summary>Cập nhật thủ công</summary><ol><li>Mở thư mục cài tiện ích, chạy file <b>CapNhat.bat</b> (tự tải và chép đè bản mới; lần đầu chạy cũng bật nút “Cập nhật ngay” cho máy này).<br><span class="mut">Hoặc bấm “Tải bản mới”, giải nén rồi chép đè vào thư mục đó.</span></li>' +
+        '<li>Quay lại đây, bấm <b>Tải lại tiện ích</b>.</li></ol><div class="acts"><a class="b2 dl" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b2 rl">Tải lại tiện ích</button></div></details>';
       d.innerHTML = '<div class="box">' + body + '<div class="acts">' +
-        (r.hasUpdate ? '<a class="b2" target="_blank" rel="noopener">Tải bản mới</a><button type="button" class="b1 rl">Tải lại tiện ích</button>' : '<a class="b2" target="_blank" rel="noopener">Trang phát hành</a>') +
+        (r.hasUpdate ? '<button type="button" class="b1 up">Cập nhật ngay</button>' : '<a class="b2 pg" target="_blank" rel="noopener">Trang phát hành</a>') +
         '<button type="button" class="b2 cl">Đóng</button></div></div>';
       if (r.error) d.querySelector('.mut').textContent = r.error;
       var n = d.querySelector('.notes'); if (n) { if (r.notes) n.textContent = r.notes; else n.remove(); }
-      d.querySelector('a.b2').href = r.hasUpdate ? r.zip : r.page;
+      var dl = d.querySelector('a.dl'); if (dl) dl.href = r.zip;
+      var pg = d.querySelector('a.pg'); if (pg) pg.href = r.page;
       d.querySelector('.cl').addEventListener('click', function () { d.remove(); });
       d.addEventListener('click', function (e) { if (e.target === d) d.remove(); });
+      function reloadExt() {
+        sendBg({ type: 'e360x-reload' }).then(function () { setTimeout(function () { location.reload(); }, 1200); });
+      }
       var rl = d.querySelector('.rl');
-      if (rl) rl.addEventListener('click', function () {
-        rl.textContent = 'Đang tải lại…';
-        sendBg({ type: 'e360x-reload' }).then(function () { setTimeout(function () { location.reload(); }, 900); });
+      if (rl) rl.addEventListener('click', function () { rl.textContent = 'Đang tải lại…'; reloadExt(); });
+      var up = d.querySelector('.up'), st = d.querySelector('.st');
+      if (up) up.addEventListener('click', function () {
+        up.disabled = true; up.textContent = 'Đang tải bản mới…'; st.textContent = '';
+        sendBg({ type: 'e360x-update' }).then(function (res) {
+          if (res && res.ok) {
+            up.textContent = 'Đã cập nhật lên ' + (res.version || r.latest) + ', đang tải lại…';
+            reloadExt();
+            return;
+          }
+          up.disabled = false; up.textContent = 'Cập nhật ngay';
+          st.textContent = res && res.needSetup
+            ? 'Máy này chưa bật cập nhật một chạm. Mở thư mục cài tiện ích, chạy CapNhat.bat một lần (vừa cập nhật vừa bật nút này), rồi bấm “Tải lại tiện ích” trong mục Cập nhật thủ công.'
+            : 'Không cập nhật được: ' + ((res && res.error) || 'lỗi không rõ');
+          var det = d.querySelector('details'); if (det) det.open = true;
+        });
       });
       document.body.appendChild(d);
     }

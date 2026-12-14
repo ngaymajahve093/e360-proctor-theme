@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Giao diện gọn cho trang coi thi e360 (không chính thức)",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "Tiện ích không chính thức: làm gọn giao diện trang coi thi e360, thêm bảng nhập điểm trượt và phím tắt. Không thu thập dữ liệu.",
   "icons": {
     "16": "icon16.png",
@@ -29,6 +29,8 @@
     "service_worker": "bg.js"
   },
   "permissions": [
-    "storage"
-  ]
+    "storage",
+    "nativeMessaging"
+  ],
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnNrNuFaLj+vYKZrX6hbif6SnW6NiBvFIGyGBrhVfe/kfc8KimsswfxO8GVK36AMIW4NF3DmTjADcehk+gW4PHTgXttCtnnv0u1TMEgCPUZLlMkMJ8k47eAacyCeYXdAC3Stn+ArQt6gjB7a9kFJ6+jte/2kkx2PpMiNavzHb5C/Ae3vDIj2BRclbSz8RMQwWyQLpsvW/ON31n0AqqrH2TIx9exPqi1UhmCSb/4QcXzyrmDwzULOw+B/fhr/KZ3e4QVQNFtTp5gkScbiOmzMHC6auwfScOn+4jjsdUZ3BxiYhwxLdCAVRosAdvBBSutQa3ew1wgHUxdxuWYhdLEXRYQIDAQAB"
 }

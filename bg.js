@@ -34,6 +34,18 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     check(!!msg.force).then(reply, (e) => reply({ error: String(e.message || e), current: chrome.runtime.getManifest().version, zip: ZIP, page: PAGE }));
     return true;
   }
+  if (msg && msg.type === 'e360x-update') {
+    // Cập nhật một chạm: nhờ chương trình cầu nối (đăng ký bởi CapNhat.bat) tải và chép đè bản mới
+    try {
+      chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'update' }, (r) => {
+        const err = chrome.runtime.lastError;
+        if (err) return reply({ ok: false, needSetup: /not found|forbidden|not allowed|native messaging host/i.test(err.message || ''), error: err.message });
+        if (r && r.ok) chrome.storage.local.remove(['at', 'latest', 'notes']);
+        reply(r || { ok: false, error: 'Không nhận được phản hồi' });
+      });
+    } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
+    return true;
+  }
   if (msg && msg.type === 'e360x-reload') {
     reply({ ok: true });
     setTimeout(() => chrome.runtime.reload(), 150);
