@@ -1823,6 +1823,14 @@
     setupCheckinInfo();
     nsScopeCa();
     setupDefaults();
+    // Nút ngôn ngữ + màu sắc chuyển xuống cột trái, ngay trên Đăng xuất
+    (function () {
+      var sw = document.querySelector('.main-header .logo-lang-switch');
+      var lo = document.querySelector('.sidebar-menu a[href*="Logout"]');
+      if (!sw || !lo || document.getElementById('e360x-tools')) return;
+      var li = document.createElement('li'); li.id = 'e360x-tools'; li.appendChild(sw);
+      lo.parentElement.parentNode.insertBefore(li, lo.parentElement);
+    })();
     setupScrollBottom();
     setupAvatarView();
     // Nhấn logo trường → về trang chủ (Ca thi)

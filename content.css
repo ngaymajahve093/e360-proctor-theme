@@ -1153,3 +1153,12 @@ html.e360x-on .e360x-sg.is-def { border-style: dashed !important; font-weight: 7
 /* Ảnh SV đang chờ tải: nhấp nháy nhẹ (khác với SV không có ảnh) */
 img.e360x-imgwait { animation: e360x-imgwait 1.4s ease-in-out infinite; }
 @keyframes e360x-imgwait { 50% { opacity: .45; } }
+/* Header trái: logo to, cao bằng khung tiêu đề bên phải; nút ngôn ngữ/màu ở cột trái */
+html.e360x-on.e360x-bighdr:not(#e360x) .main-header { min-height: var(--x-bighdr) !important; }
+html.e360x-on.e360x-bighdr:not(#e360x) .main-header .logo { height: var(--x-bighdr) !important; }
+html.e360x-on.e360x-bighdr:not(#e360x) .main-sidebar { padding-top: var(--x-bighdr) !important; }
+html.e360x-on:not(#e360x) .main-header .logo { display: flex !important; align-items: center; justify-content: center; }
+html.e360x-on:not(#e360x) .main-header .logo .logo-lg { display: flex !important; justify-content: center !important; width: 100%; margin: 0 auto !important; padding: 0 !important; }
+html.e360x-on:not(#e360x) .main-header .logo-img { height: 48px !important; width: auto !important; max-width: 200px !important; }
+#e360x-tools { display: flex; justify-content: center; padding: 10px 12px; list-style: none; }
+#e360x-tools .logo-lang-switch { margin: 0 !important; }
