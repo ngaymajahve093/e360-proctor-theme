@@ -1903,6 +1903,44 @@
       a.classList.toggle('e360x-sg', sg);
       a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
     });
+    rowFilter();
+  }
+  // ===== Lọc nhanh SV (thay ô lọc trạng thái của trang): có mặt/vắng, có điểm/chưa, đã ký/chưa; vẫn giữ các lựa chọn gốc (nộp bài) =====
+  var FLT_KEY = 'e360x-flt';
+  function rowFilter() {
+    var sel = document.getElementById('e360x-flt'); if (!sel) return;
+    var v = sel.value.indexOf('o:') === 0 ? '' : sel.value, n = 0, tot = 0;
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) {
+      if (tr.children.length < 3) return;
+      tot++;
+      var abs = tr.classList.contains('e360x-absent'), pre = !abs && (tr.classList.contains('e360x-late') || !!tr.querySelector('.e360x-opt.is-on[data-k=present]'));
+      var ok = !v || (v === 'present' ? pre : v === 'absent' ? abs : v === 'scored' ? grpScore(tr) : v === 'noscore' ? !grpScore(tr) && !abs
+        : v === 'signed' ? grpSigned(tr) : v === 'unsigned' ? !grpSigned(tr) && !abs : true);
+      tr.classList.toggle('e360x-fhide', !ok); if (ok) n++;
+    });
+    sel.title = v ? 'Đang lọc: ' + n + '/' + tot + ' SV' : 'Lọc sinh viên';
+    sel.classList.toggle('is-on', !!v);
+  }
+  function setupStatusFilter() {
+    var org = document.getElementById('CheckInStatus'); if (!org || document.getElementById('e360x-flt')) return;
+    var sel = document.createElement('select'); sel.id = 'e360x-flt'; sel.className = org.className;
+    var h = '<option value="">-- Tất cả --</option><optgroup label="Điểm danh"><option value="present">Có mặt</option><option value="absent">Vắng mặt</option></optgroup>' +
+      '<optgroup label="Điểm"><option value="scored">Đã có điểm</option><option value="noscore">Chưa có điểm</option></optgroup>' +
+      '<optgroup label="Ký"><option value="signed">Đã ký</option><option value="unsigned">Chưa ký</option></optgroup>';
+    var extra = [].filter.call(org.options, function (o) { return o.value && /nộp/i.test(o.text); });
+    if (extra.length) h += '<optgroup label="Nộp bài (lọc của trang)">' + extra.map(function (o) { return '<option value="o:' + escH(o.value) + '">' + escH(o.text.trim()) + '</option>'; }).join('') + '</optgroup>';
+    sel.innerHTML = h;
+    org.insertAdjacentElement('afterend', sel); org.classList.add('e360x-hidden-org');
+    var saved = sessionStorage.getItem(FLT_KEY) || '';
+    if (org.value && [].some.call(sel.options, function (o) { return o.value === 'o:' + org.value; })) saved = 'o:' + org.value;
+    if ([].some.call(sel.options, function (o) { return o.value === saved; })) sel.value = saved;
+    sel.addEventListener('change', function () {
+      var v = sel.value; sessionStorage.setItem(FLT_KEY, v);
+      var want = v.indexOf('o:') === 0 ? v.slice(2) : '';
+      if (org.value !== want) { org.value = want; org.dispatchEvent(new Event('change', { bubbles: true })); }   // lọc nộp bài: để trang tự lọc như cũ
+      rowFilter();
+    });
+    rowFilter();
   }
   function rowForPc(n) {
     var rows = document.querySelectorAll('#checkInTable > tbody > tr');
@@ -2146,6 +2184,7 @@
       setupSchedulePage();
       if (!document.getElementById('e360x-sched')) root.classList.remove('e360x-sched-page');
     }
+    setupStatusFilter();
     if (gtHooks.length) setupGt();
     var hdr = document.querySelector('.content-header-big');
     if (hdr && window.ResizeObserver) new ResizeObserver(measureHeader).observe(hdr);
