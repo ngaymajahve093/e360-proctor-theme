@@ -884,6 +884,58 @@
     upd();
   }
 
+  // Nhấn ảnh avatar SV: ảnh lớn giữa màn hình + mã SV, nhóm, môn, phòng, các ý khen/chê kèm điểm
+  function setupAvatarView() {
+    if (!document.getElementById('checkInTable')) return;
+    var dlg;
+    function close() { if (dlg) { dlg.classList.remove('is-open'); setTimeout(function () { if (dlg && !dlg.classList.contains('is-open')) dlg.hidden = true; }, 220); } }
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+    function open(tr, img) {
+      if (!dlg) {
+        dlg = el('div'); dlg.id = 'e360x-av'; dlg.hidden = true; document.body.appendChild(dlg);
+        dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('.av-x')) close(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dlg && !dlg.hidden) close(); });
+      }
+      var cw = {}; document.querySelectorAll('#e360x-cw .cw-r, #e360x-cw .cw-mon').forEach(function (r) {
+        var k = r.querySelector('span'), v = r.querySelector('b'); if (k && v) cw[k.textContent.trim()] = v.textContent.trim();
+      });
+      var code = ((tr.querySelector('.e360x-code-top') || {}).textContent || grpCode(tr) || '').trim();
+      var name = ((tr.children[3] && tr.children[3].querySelector('a, b, span:not(.e360x-pnc)')) || tr.children[3] || {}).innerText || '';
+      name = name.split('\n')[0].trim();
+      var g = (tr.dataset.e360xGrp || '').trim();
+      var score = ((tr.querySelector('[id^="scoreWrap_"]') || {}).textContent || '').trim();
+      var signed = ((tr.querySelector('[id^="signWrap_"]') || {}).textContent || '').trim();
+      dlg.innerHTML = '';
+      var box = el('div', 'av-box'); dlg.appendChild(box);
+      box.appendChild(el('button', 'av-x', '✕'));
+      var pic = el('img', 'av-img'); pic.src = img.currentSrc || img.src; pic.alt = name; box.appendChild(pic);
+      var info = el('div', 'av-info'); box.appendChild(info);
+      info.appendChild(el('div', 'av-name', name));
+      var meta = el('div', 'av-meta'); info.appendChild(meta);
+      function m(k, v, cls) { if (!v) return; var d = el('div', 'av-m' + (cls ? ' ' + cls : '')); d.appendChild(el('span', '', k)); d.appendChild(el('b', '', v)); meta.appendChild(d); }
+      m('Mã SV', code); m('Nhóm', g || 'Chưa có nhóm', g ? '' : 'is-none');
+      m('Môn thi', cw['Môn thi'] || cw['Ca thi']); m('Phòng', cw['Phòng']); m('Lớp', cw['Lớp']); m('Ca', cw['Ca']);
+      if (score) m('Điểm ASM', score); if (/đã ký/i.test(signed)) m('Ký', 'Đã ký', 'is-ok');
+      if (g) grpApplyColor(box, tr);
+      var w = tr.querySelector('.e360x-pn');
+      var it = w ? { pos: nsItems(w.querySelector('.e360x-pn-col[data-k=pos]')), neg: nsItems(w.querySelector('.e360x-pn-col[data-k=neg]')) } : { pos: [], neg: [] };
+      [['pos', '+', 'Điểm cộng'], ['neg', '−', 'Điểm trừ']].forEach(function (x) {
+        var list = it[x[0]], sum = 0; list.forEach(function (y) { sum += y.p; });
+        var sec = el('div', 'av-sec av-' + x[0]); info.appendChild(sec);
+        var hd = el('div', 'av-hd'); hd.appendChild(el('span', '', x[2])); hd.appendChild(el('b', '', x[1] + nsFmt(sum))); sec.appendChild(hd);
+        if (!list.length) sec.appendChild(el('div', 'av-empty', 'Chưa có'));
+        list.forEach(function (y) { var r = el('div', 'av-it'); r.appendChild(el('b', '', x[1] + nsFmt(y.p))); r.appendChild(el('span', '', y.t)); sec.appendChild(r); });
+      });
+      dlg.hidden = false; void dlg.offsetWidth; dlg.classList.add('is-open');
+    }
+    function grpApplyColor(box, tr) { var c = tr.style.getPropertyValue('--grp-c'); if (c) box.style.setProperty('--grp-c', c); }
+    document.addEventListener('click', function (e) {
+      var img = e.target.closest && e.target.closest('#checkInTable img.imgAvatar'); if (!img) return;
+      e.preventDefault(); e.stopPropagation();
+      open(img.closest('tr'), img);
+    }, true);
+  }
+
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
   function saveMark(sp) {
     var td = sp.closest('td'); if (!td) return;
@@ -1670,6 +1722,7 @@
     setupGroups();
     setupCheckinInfo();
     setupScrollBottom();
+    setupAvatarView();
     setupColToggles();
     showExtVersion();
     translateVi();
