@@ -21,7 +21,10 @@
       'html.e360x-on .main-sidebar .sidebar-menu > li.active { view-transition-name: e360x-menu; }' +
       'html.e360x-on .main-header { view-transition-name: e360x-header; }' +
       'html.e360x-on .main-sidebar { view-transition-name: e360x-side; }' +
-      'html.e360x-on .content-wrapper { view-transition-name: e360x-main; }' +
+      // Đặt tên cho phần thân trang (không đặt cho .content-wrapper: sẽ đè mất thanh tiêu đề cố định nằm trong nó)
+      'html.e360x-on .content-wrapper > section.content { view-transition-name: e360x-main; }' +
+      'html.e360x-on .content-header-big { view-transition-name: e360x-top; }' +
+      '::view-transition-group(e360x-top) { animation-duration: .45s; }' +
       '::view-transition-old(root), ::view-transition-new(root) { animation: none; }' +
       '::view-transition-old(e360x-header), ::view-transition-new(e360x-header), ::view-transition-old(e360x-side), ::view-transition-new(e360x-side) { animation: none; }' +
       '::view-transition-group(e360x-menu) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }' +
@@ -636,6 +639,17 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
+  // Chân trang: cạnh "Version 1.0" của trang, ghi thêm phiên bản tiện ích đang chạy
+  function showExtVersion() {
+    var f = document.querySelector('.main-footer .pull-right');
+    if (!f || f.querySelector('.e360x-ver')) return;
+    var v = ''; try { v = chrome.runtime.getManifest().version; } catch (e) {}
+    if (!v) return;
+    var s = document.createElement('span'); s.className = 'e360x-ver';
+    s.textContent = ' · Giao diện gọn v' + v;
+    f.appendChild(s);
+  }
+
   // Mã cho trang nhập điểm (sssID): lấy từ nút Nhập điểm; nếu đã ẩn (SV đã ký) thì lấy từ nút điểm danh (cùng mã)
   function rowScoreId(tr) {
     var el = tr && tr.querySelector('[onclick*="InputScore("], [onclick*="ChooseAnswerCheckIn("], [onclick*="RefreshSign("], [onclick*="SaveCheckOutContent("]');
@@ -919,6 +933,7 @@
     });
     setupDock();
     setupLangToggle();
+    showExtVersion();
     translateVi();
     var trT = 0;
     new MutationObserver(function () { clearTimeout(trT); trT = setTimeout(translateVi, 80); }).observe(document.body, { childList: true, subtree: true });
