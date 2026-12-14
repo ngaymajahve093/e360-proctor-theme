@@ -409,8 +409,9 @@
     var sw = tr && tr.querySelector('[id^="scoreWrap_"]'), st = tr && tr.querySelector('.e360x-ms');
     if (sw) {
       var asm = document.createElement('em'); asm.className = 'e360x-panel-asm';
-      asm.textContent = (sw.textContent || '').replace(/\s+/g, ' ').trim().replace(/:\s*/, ' ');
-      if (st) asm.textContent += ' · ' + st.textContent;
+      var sv = (sw.textContent || '').replace(/\s+/g, ' ').trim().replace(/:\s*/, ' ');
+      asm.textContent = (/[a-z]/i.test(sv.replace(/N\/A/i, '')) ? sv : 'ASM ' + sv) +
+        (st ? ' · ' + ({ both: 'đủ 2 GT', me: 'GT kia chưa nhập', other: 'GT kia đã nhập' }[st.getAttribute('data-st')] || '') : '');
       panelTitle.querySelector('span').appendChild(asm);
     }
     panelPts(tr);
