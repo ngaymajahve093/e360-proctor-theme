@@ -651,6 +651,28 @@
     vi.parentNode.insertBefore(b, vi);
   }
 
+  // Ô tick trên tiêu đề cột AF/CC và Ghi chú để ẩn/hiện cột (nhớ lựa chọn)
+  function setupColToggles() {
+    var t = document.getElementById('checkInTable'); if (!t) return;
+    var ths = t.querySelectorAll('thead th');
+    [5, 6].forEach(function (i) {
+      var th = ths[i]; if (!th || th.querySelector('.e360x-colck')) return;
+      var key = 'e360x-hidecol-' + i;
+      var hidden = localStorage.getItem(key) === '1';
+      var lab = document.createElement('span'); lab.className = 'e360x-coltx';
+      while (th.firstChild) lab.appendChild(th.firstChild);
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'e360x-colck';
+      cb.checked = !hidden; cb.title = 'Ẩn/hiện cột ' + lab.textContent.trim();
+      cb.addEventListener('click', function (e) { e.stopPropagation(); });   // không kích sắp xếp cột
+      cb.addEventListener('change', function () {
+        try { localStorage.setItem(key, cb.checked ? '0' : '1'); } catch (x) {}
+        t.classList.toggle('e360x-hc' + (i + 1), !cb.checked);
+      });
+      th.appendChild(cb); th.appendChild(lab);
+      t.classList.toggle('e360x-hc' + (i + 1), hidden);
+    });
+  }
+
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
   function saveMark(sp) {
     var td = sp.closest('td'); if (!td) return;
@@ -1323,6 +1345,7 @@
     setupLangToggle();
     setupPicker();
     setupNoteSuggest();
+    setupColToggles();
     showExtVersion();
     translateVi();
     var trT = 0;
