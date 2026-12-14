@@ -284,7 +284,7 @@ html.e360x-on:not(#e360x) #checkInTable input[type=checkbox] { width: 20px !impo
 html.e360x-on:not(#e360x) #checkInTable .e360x-opt { display: inline-flex; align-items: center; padding: 2px 0; white-space: nowrap; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-opt.is-on { font-weight: 700; color: var(--x-ok); }
 html.e360x-on:not(#e360x) #checkInTable textarea {
-  width: 100% !important; min-width: 150px; height: 54px !important; min-height: 38px; resize: vertical;
+  width: 100% !important; min-width: 150px; height: 54px; min-height: 38px; resize: vertical;
   border: 1px solid var(--x-line) !important; border-radius: 8px !important; padding: 6px 8px !important;
   font: 13px/1.4 inherit !important; background: #f5f5f7 !important; margin: 4px 0 !important;
 }
