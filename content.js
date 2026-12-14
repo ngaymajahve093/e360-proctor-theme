@@ -18,7 +18,7 @@
     var st = document.createElement('style'); st.id = 'e360x-vt';
     st.textContent =
       '@view-transition { navigation: auto; }' +
-      'html.e360x-on .main-sidebar .sidebar-menu > li.active { view-transition-name: e360x-menu; }' +
+      'html.e360x-on .main-sidebar .sidebar-menu > li.active:not(li.active ~ li.active) { view-transition-name: e360x-menu; }' +   // chỉ 1 mục, trùng tên là trình duyệt huỷ hiệu ứng
       'html.e360x-on .main-header { view-transition-name: e360x-header; }' +
       'html.e360x-on .main-sidebar { view-transition-name: e360x-side; }' +
       // Đặt tên cho phần thân trang (không đặt cho .content-wrapper: sẽ đè mất thanh tiêu đề cố định nằm trong nó)
@@ -51,7 +51,6 @@
       try { sessionStorage.setItem('e360x-mi', String(menuIndex())); } catch (x) {}
     });
     window.addEventListener('pagereveal', function (e) {
-      try { sessionStorage.setItem('e360x-vt-last', (e.viewTransition ? 'vt' : 'none') + '|' + root.className); } catch (x) {}
       if (!e.viewTransition) return;
       if (!root.classList.contains('e360x-on')) { e.viewTransition.skipTransition(); return; }
       var from = -1; try { from = parseInt(sessionStorage.getItem('e360x-mi'), 10); } catch (x) {}
