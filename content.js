@@ -278,8 +278,15 @@
           ts.className = 'e360x-ts';
           noteTd.insertBefore(ts, first);
           ts.appendChild(first);
+          // Chuyển sang cột "Điểm danh?", chỉ hiện giờ (di chuột để xem đầy đủ)
+          var raw = ts.textContent.trim(), tm = raw.match(/\d{1,2}:\d{2}(:\d{2})?/);
+          ts.title = 'Điểm danh lúc ' + raw;
+          if (tm) ts.textContent = tm[0];
+          var attTd = tr.children[7];
+          if (attTd) attTd.insertBefore(ts, attTd.firstChild);
         }
       }
+      tr.querySelectorAll('span[id^="saveCheck"]').forEach(saveMark);
       // Gói nội dung ô vào 1 khung flex để sắp hàng: [thời gian] [ô nhập] [ghi chú nhanh...] / [Xóa ghi chú][Lưu][Đã lưu]
       if (noteTd && !noteTd.querySelector('.e360x-note')) {
         var box = document.createElement('div');
@@ -642,6 +649,18 @@
     b.querySelector('.cur').textContent = curVi ? 'VI' : 'EN';
     b.addEventListener('click', function () { b.querySelector('.cur').textContent = curVi ? 'EN' : 'VI'; b.classList.add('go'); });
     vi.parentNode.insertBefore(b, vi);
+  }
+
+  // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
+  function saveMark(sp) {
+    var td = sp.closest('td'); if (!td) return;
+    var t = (sp.textContent || '').trim().toLowerCase();
+    var st = !t || sp.style.display === 'none' ? '' : (/chưa|lỗi|error|fail/.test(t) ? 'dirty' : (/đã lưu|saved|thành công/.test(t) ? 'ok' : 'busy'));
+    if (td.dataset.e360xSave !== st) td.dataset.e360xSave = st;
+    if (!sp.dataset.e360xObs) {
+      sp.dataset.e360xObs = '1';
+      new MutationObserver(function () { saveMark(sp); }).observe(sp, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    }
   }
 
   // ===== Nhận xét nộp bài: 2 ô Khen (+) / Chê (-) ghép vào ô gốc của trang, kèm gợi ý riêng cho từng ô =====

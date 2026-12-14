@@ -978,3 +978,10 @@ html.e360x-on:not(#e360x) #checkInTable .e360x-pn textarea.e360x-pn-neg:focus { 
 /* Cột Mã SV: chỉ hiện mã SV */
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(3) .e360x-sep,
 html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(3) .e360x-usb { display: none; }
+/* Giờ điểm danh nằm ở cột "Điểm danh?" */
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(8) .e360x-ts { display: block; text-align: center; margin: 0 0 6px; font-size: 11.5px; color: var(--x-muted); cursor: help; }
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(8) .e360x-ts::before { content: "Lúc "; }
+/* Đã lưu: ẩn chữ, nút Lưu chuyển xanh lá */
+html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] span[id^="saveCheck"] { display: none !important; }
+html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"] { background: #1d9d4a !important; border-color: #1d9d4a !important; color: #fff !important; }
+html.e360x-on:not(#e360x) #checkInTable td[data-e360x-save=ok] i.fa[style*="48px"]::after { content: " Đã lưu"; }
