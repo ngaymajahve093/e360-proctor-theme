@@ -779,6 +779,27 @@
     }, true);
   }
 
+  // Thông tin ca thi ("14/12/2026.AE21301.P1006.3 | Được phép check-in cho SV trước: 12:16") chuyển sang thẻ ở cột menu trái
+  function setupCheckinInfo() {
+    var info = document.querySelector('.checkin-window-info');
+    var menu = document.querySelector('.main-sidebar .sidebar-menu');
+    if (!info || !menu || document.getElementById('e360x-cw')) return;
+    var txt = info.textContent.replace(/\s+/g, ' ').trim();
+    var parts = txt.split('|');
+    var code = (parts[0] || '').trim(), m = code.split('.');
+    var dl = ((parts[1] || '').match(/(\d{1,2}:\d{2})/) || [])[1] || '';
+    var li = document.createElement('li'); li.id = 'e360x-cw';
+    function row(k, v) { if (!v) return; var d = document.createElement('div'); d.className = 'cw-r'; var a = document.createElement('span'); a.textContent = k; var b = document.createElement('b'); b.textContent = v; d.appendChild(a); d.appendChild(b); li.appendChild(d); }
+    if (m.length >= 4 && /\d{1,2}\/\d{1,2}\/\d{4}/.test(m[0])) {
+      row('Ngày', m[0]); row('Lớp', m[1]); row('Phòng', m[2]); row('Ca', m.slice(3).join('.'));
+    } else row('Ca thi', code);
+    row('Check-in trước', dl || (parts[1] || '').replace(/.*:\s*/, ''));
+    li.title = txt;
+    var hd = menu.querySelector(':scope > li.header');
+    if (hd) hd.insertAdjacentElement('afterend', li); else menu.insertBefore(li, menu.firstChild);
+    document.documentElement.classList.add('e360x-cw-moved');
+  }
+
   // Trạng thái lưu ("Đã lưu"/"Chưa lưu") của trang: Đã lưu -> ẩn chữ, tô xanh nút Lưu
   function saveMark(sp) {
     var td = sp.closest('td'); if (!td) return;
@@ -1562,6 +1583,7 @@
     setupPicker();
     setupNoteSuggest();
     setupGroups();
+    setupCheckinInfo();
     setupColToggles();
     showExtVersion();
     translateVi();

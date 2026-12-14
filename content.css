@@ -1050,3 +1050,13 @@ html.e360x-on:not(#e360x) #checkInTable > tbody > tr > td:nth-child(4) .e360x-pn
 .e360x-pn-save { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 html.e360x-on:not(#e360x) #checkInTable .e360x-pn-save i.fa { margin: 0 !important; }
 .e360x-pn-hd { display: none !important; }
+/* Thông tin ca thi ở cột menu trái */
+html.e360x-on.e360x-cw-moved:not(#e360x) .checkin-window-info { display: none !important; }
+html:not(.e360x-on) #e360x-cw { display: none !important; }
+#e360x-cw { margin: 6px 10px 10px; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--x-accent, #1d9d4a) 7%, #fff);
+  border: 1px solid color-mix(in srgb, var(--x-accent, #1d9d4a) 25%, #fff); font: 12.5px/1.6 -apple-system, "Segoe UI", system-ui, sans-serif; color: #3a3a3c; list-style: none; }
+#e360x-cw .cw-r { display: flex; justify-content: space-between; gap: 8px; }
+#e360x-cw .cw-r span { color: #6e6e73; }
+#e360x-cw .cw-r b { color: #1d1d1f; font-weight: 700; text-align: right; }
+#e360x-cw .cw-r:last-child { margin-top: 3px; padding-top: 4px; border-top: 1px dashed color-mix(in srgb, var(--x-accent, #1d9d4a) 30%, #fff); }
+#e360x-cw .cw-r:last-child b { color: #d70015; }
