@@ -828,3 +828,14 @@ html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang:hover { filter: brightne
 html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang .sw { font-size: 11px; opacity: .75; font-weight: 400; }
 html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang.go .cur { animation: e360x-flip .3s ease; }
 @keyframes e360x-flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+/* ===== Ô chọn (select): mũi tên tự vẽ, lùi vào trong cho cân với góc bo tròn ===== */
+html.e360x-on:not(#e360x) .content-header-big .main-action select,
+html.e360x-on:not(#e360x) .content select.form-control,
+html.e360x-on:not(#e360x) .dataTables_length select {
+  -webkit-appearance: none !important; appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%236e6e73' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 16px center !important; background-size: 12px 8px !important;
+  padding-right: 40px !important; padding-left: 16px !important;
+}
+html.e360x-on:not(#e360x) .dataTables_length select { padding-left: 10px !important; padding-right: 30px !important; background-position: right 10px center !important; }
