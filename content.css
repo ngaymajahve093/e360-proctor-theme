@@ -818,3 +818,13 @@ html:not(.e360x-on) #e360x-upd:not(.has-new) { display: none; }
 #e360x-upd-dlg .st:empty { display: none; }
 #e360x-upd-dlg .st { color: #1d1d1f; font-size: 13px; }
 #e360x-upd-dlg button:disabled { opacity: .7; cursor: progress; }
+
+/* ===== Nút ngôn ngữ gộp VI/EN ===== */
+html.e360x-on:not(#e360x) .logo-lang-switch .e360-lang-btn { display: none !important; }
+html:not(.e360x-on) #e360x-lang { display: none !important; }
+html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang { display: inline-flex !important; align-items: center; gap: 5px; min-width: 52px; justify-content: center;
+  background: var(--x-accent) !important; color: #fff !important; border: 0 !important; font-weight: 700; letter-spacing: .02em; transition: transform .15s, filter .15s; }
+html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang:hover { filter: brightness(1.08); transform: translateY(-1px); }
+html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang .sw { font-size: 11px; opacity: .75; font-weight: 400; }
+html.e360x-on:not(#e360x) .logo-lang-switch #e360x-lang.go .cur { animation: e360x-flip .3s ease; }
+@keyframes e360x-flip { 0% { transform: rotateX(90deg); opacity: 0; } 100% { transform: none; opacity: 1; } }

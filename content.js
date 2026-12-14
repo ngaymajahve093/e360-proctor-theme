@@ -9,24 +9,38 @@
   if (IN_FRAME && !EMBED) return; // iframe khác của trang: không đụng tới
   if (EMBED) root.classList.add('e360x-embed');
 
-  // Ảnh SV (file.poly.edu.vn) hay lỗi tạm thời (Chrome báo ERR_BLOCKED_BY_ORB khi máy chủ trả lỗi thay vì ảnh).
-  // Ảnh lỗi: hiện hình người mặc định ngay, tải lại NGẦM bằng Image() riêng (không đụng ảnh trên trang),
-  // gom lại và chỉ thay lên trang MỘT LẦN khi các ảnh đang chờ đã xong (hoặc sau tối đa 12 giây từ ảnh đầu tiên tải được).
-  // Máy chủ ảnh hay lỗi khi bị gọi nhiều ảnh cùng lúc -> tải lại NGẦM lần lượt TỪNG ảnh (hàng đợi), thử lại không giới hạn với giãn cách tăng dần
-  var IMG_DELAYS = [800, 2000, 4000, 8000, 15000, 30000];
-  var imgPending = new Map();  // src -> { imgs: [], state: 'wait' | 'ok', n: số lần thử }
-  var imgQueue = [], imgBusy = false, imgFlushTimer = null;
+  // ===== Ảnh sinh viên (file.poly.edu.vn) =====
+  // Lý do ảnh chậm: (1) máy chủ mất 1-3 giây cho MỖI ảnh; (2) gọi nhiều ảnh cùng lúc là máy chủ từ chối hết, rồi chặn cả một lúc;
+  // (3) link ảnh có timestamp + checksum đổi mỗi lần tải trang nên trình duyệt không bao giờ dùng lại ảnh đã tải.
+  // Cách làm: giữ ảnh trong bộ nhớ đệm riêng (Cache Storage, theo đường dẫn file, 14 ngày) -> lần sau hiện ngay;
+  // ảnh chưa có thì chặn trang tải ồ ạt, tự tải LẦN LƯỢT từng ảnh, cứ được 3 ảnh hiện lên một lần.
+  var IMG_HOST = 'file.poly.edu.vn', IMG_CACHE = 'e360x-avatars-v1', IMG_TTL = 14 * 864e5;
+  var IMG_DELAYS = [2000, 4000, 8000, 15000, 30000];
+  var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  var imgPending = new Map();  // key -> { src, imgs: [], state: 'wait' | 'ok', n, url }
+  var imgQueue = [], imgBusy = false, imgFlushTimer = null, imgUrls = new Map(), imgFails = 0;
+  var cacheP = null;
+  function imgCache() { if (!cacheP) cacheP = (window.caches ? caches.open(IMG_CACHE) : Promise.reject(new Error('no cache'))); return cacheP; }
+  function imgKey(src) {
+    try {
+      var u = new URL(src, location.href);
+      if (u.host !== IMG_HOST) return '';
+      var path = u.searchParams.get('path');
+      return path ? 'https://e360x.local/' + (u.searchParams.get('campus_code') || '') + '/' + encodeURIComponent(path) : '';
+    } catch (e) { return ''; }
+  }
+  function imgShow(img, url) {
+    img.dataset.e360xApply = '1';
+    img.removeAttribute('srcset');
+    img.setAttribute('src', url);
+    img.classList.remove('e360x-noimg');
+  }
   function imgFlush() {
     clearTimeout(imgFlushTimer); imgFlushTimer = null;
-    imgPending.forEach(function (job, src) {
+    imgPending.forEach(function (job, key) {
       if (job.state !== 'ok') return;
-      job.imgs.forEach(function (img) {
-        img.dataset.e360xApply = '1';
-        img.removeAttribute('src');
-        img.setAttribute('src', src);   // lấy từ bộ nhớ đệm vừa tải ngầm
-        img.classList.remove('e360x-noimg');
-      });
-      imgPending.delete(src);
+      job.imgs.forEach(function (img) { imgShow(img, job.url); });
+      imgPending.delete(key);
     });
   }
   function imgCheckDone() {
@@ -39,46 +53,95 @@
   }
   function imgPump() {
     if (imgBusy || !imgQueue.length) return;
-    var src = imgQueue.shift(), job = imgPending.get(src);
+    var key = imgQueue.shift(), job = imgPending.get(key);
     if (!job || job.state === 'ok') return imgPump();
     imgBusy = true;
-    var probe = new Image(), done = false;
-    function finish(ok) {
+    var done = false, ctl = window.AbortController ? new AbortController() : null;
+    function finish(url, wait) {
       if (done) return; done = true; imgBusy = false;
-      if (ok) { job.state = 'ok'; imgCheckDone(); }
-      else {
-        var d = IMG_DELAYS[Math.min(job.n, IMG_DELAYS.length - 1)]; job.n++;
-        setTimeout(function () { imgQueue.push(src); imgPump(); }, d + Math.random() * 500);
+      if (url) {
+        imgFails = 0; job.state = 'ok'; job.url = url; imgUrls.set(key, url); imgCheckDone();
+        setTimeout(imgPump, 150);   // nghỉ một chút giữa các ảnh
+      } else {
+        // Máy chủ từ chối (429 = gọi quá nhiều): DỪNG CẢ HÀNG ĐỢI một lúc rồi thử lại đúng ảnh này,
+        // không lao sang ảnh khác (càng gọi càng bị chặn lâu)
+        imgFails++; job.n++;
+        imgQueue.unshift(key);
+        var d = wait || IMG_DELAYS[Math.min(imgFails - 1, IMG_DELAYS.length - 1)];
+        setTimeout(imgPump, d + Math.random() * 400);
       }
-      setTimeout(imgPump, 120);   // nghỉ một chút giữa các ảnh
     }
-    probe.onload = function () { finish(!!probe.naturalWidth); };
-    probe.onerror = function () { finish(false); };
-    setTimeout(function () { finish(false); }, 15000);
-    probe.src = src;
+    var to = setTimeout(function () { if (ctl) ctl.abort(); finish(null); }, 20000);
+    fetch(job.src, { mode: 'cors', credentials: 'omit', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) {
+          var ra = Number(r.headers.get('retry-after')) || 0;
+          var err = new Error('bad'); err.wait = ra ? Math.min(ra, 60) * 1000 : 0; throw err;
+        }
+        return r.blob();
+      })
+      .then(function (b) {
+        clearTimeout(to);
+        imgCache().then(function (c) {
+          return c.put(key, new Response(b, { headers: { 'content-type': b.type, 'x-e360x-t': String(Date.now()) } }));
+        }).catch(function () {});
+        finish(URL.createObjectURL(b));
+      })
+      .catch(function (e) { clearTimeout(to); finish(null, e && e.wait); });
   }
-  function queueBrokenImg(img) {
-    var src = img && img.getAttribute('src');
-    if (!src) return;
-    img.classList.add('e360x-noimg');
-    // Đã thay 2 lần mà vẫn lỗi: thôi, giữ hình mặc định
-    if (img.dataset.e360xApply === '1' && img.dataset.e360xFailedAgain) return;
-    if (img.dataset.e360xApply === '1') img.dataset.e360xFailedAgain = '1';
-    var job = imgPending.get(src);
+  function imgEnqueue(img, key, src) {
+    var job = imgPending.get(key);
     if (job) { if (job.imgs.indexOf(img) < 0) job.imgs.push(img); if (job.state === 'ok') imgCheckDone(); return; }
-    imgPending.set(src, { imgs: [img], state: 'wait', n: 0 });
-    imgQueue.push(src);
-    setTimeout(imgPump, IMG_DELAYS[0]);
+    imgPending.set(key, { src: src, imgs: [img], state: 'wait', n: 0 });
+    imgQueue.push(key);
+    setTimeout(imgPump, 50);
+  }
+  // Ảnh vừa xuất hiện trên trang: có trong bộ nhớ đệm -> hiện ngay; chưa có -> chặn tải ồ ạt, đưa vào hàng đợi
+  function takeImg(img) {
+    if (!img || img.dataset.e360xApply || img.dataset.e360xKey) return;
+    var src = img.getAttribute('src');
+    var key = src && imgKey(src);
+    if (!key) return;
+    img.dataset.e360xKey = key;
+    img.dataset.e360xSrc = src;
+    var mem = imgUrls.get(key);
+    if (mem) return imgShow(img, mem);
+    img.classList.add('e360x-noimg');
+    img.setAttribute('src', BLANK);   // huỷ lượt tải của trang (máy chủ sẽ từ chối khi bị gọi cùng lúc)
+    imgCache().then(function (c) { return c.match(key); }).then(function (r) {
+      if (r && Date.now() - Number(r.headers.get('x-e360x-t') || 0) < IMG_TTL) {
+        return r.blob().then(function (b) {
+          var url = imgUrls.get(key) || URL.createObjectURL(b);
+          imgUrls.set(key, url);
+          imgShow(img, url);
+        });
+      }
+      imgEnqueue(img, key, src);
+    }).catch(function () { imgEnqueue(img, key, src); });
+  }
+  function scanImgs(rootEl) {
+    if (!rootEl || !rootEl.querySelectorAll) return;
+    if (rootEl.tagName === 'IMG') return takeImg(rootEl);
+    rootEl.querySelectorAll('img[src*="' + IMG_HOST + '"]').forEach(takeImg);
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'attributes') { var t = m.target; if (t.tagName === 'IMG' && (t.getAttribute('src') || '').indexOf(IMG_HOST) >= 0) { delete t.dataset.e360xKey; delete t.dataset.e360xApply; takeImg(t); } return; }
+      m.addedNodes.forEach(function (n) { if (n.nodeType === 1) scanImgs(n); });
+    });
+  }).observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  // Ảnh từ nơi khác (không phải máy chủ ảnh SV) bị lỗi: chỉ hiện hình mặc định
+  function queueBrokenImg(img) {
+    if (!img || !img.getAttribute('src')) return;
+    var key = imgKey(img.getAttribute('src'));
+    if (key) { delete img.dataset.e360xKey; delete img.dataset.e360xApply; return takeImg(img); }
+    img.classList.add('e360x-noimg');
   }
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'IMG' && t.closest && t.closest('.content, .content-wrapper')) queueBrokenImg(t);
+    if (t && t.tagName === 'IMG' && t.closest && t.closest('.content, .content-wrapper') && t.getAttribute('src') !== BLANK && !/^blob:/.test(t.getAttribute('src'))) queueBrokenImg(t);
   }, true);
-  function retryBrokenNow() {
-    document.querySelectorAll('.content img').forEach(function (img) {
-      if (img.complete && !img.naturalWidth && img.getAttribute('src')) queueBrokenImg(img);
-    });
-  }
+  function retryBrokenNow() { scanImgs(document); }
 
   // Đang lăn chuột: tạm tắt hiệu ứng rê chuột để Chrome không phải vẽ lại các dòng chạy qua dưới con trỏ
   var scrollTimer = null;
@@ -511,6 +574,22 @@
     }
   }
 
+  // Gộp 2 nút VI / EN thành 1 nút: hiện ngôn ngữ đang dùng, bấm để chuyển sang ngôn ngữ còn lại
+  function setupLangToggle() {
+    var vi = document.querySelector('.e360-lang-btn[data-lang="vi"]'), en = document.querySelector('.e360-lang-btn[data-lang="en"]');
+    if (!vi || !en || document.getElementById('e360x-lang')) return;
+    var curVi = !en.classList.contains('btn-warning');
+    var target = curVi ? en : vi;
+    var b = document.createElement('a');
+    b.id = 'e360x-lang'; b.href = target.getAttribute('href');
+    b.className = 'btn btn-xs e360x-lang';
+    b.title = curVi ? 'Đang dùng Tiếng Việt – bấm để chuyển sang English' : 'Using English – click for Tiếng Việt';
+    b.innerHTML = '<span class="cur"></span><span class="sw">⇄</span>';
+    b.querySelector('.cur').textContent = curVi ? 'VI' : 'EN';
+    b.addEventListener('click', function () { b.querySelector('.cur').textContent = curVi ? 'EN' : 'VI'; b.classList.add('go'); });
+    vi.parentNode.insertBefore(b, vi);
+  }
+
   // Mã cho trang nhập điểm (sssID): lấy từ nút Nhập điểm; nếu đã ẩn (SV đã ký) thì lấy từ nút điểm danh (cùng mã)
   function rowScoreId(tr) {
     var el = tr && tr.querySelector('[onclick*="InputScore("], [onclick*="ChooseAnswerCheckIn("], [onclick*="RefreshSign("], [onclick*="SaveCheckOutContent("]');
@@ -727,6 +806,7 @@
       }
     });
     setupDock();
+    setupLangToggle();
     translateVi();
     var trT = 0;
     new MutationObserver(function () { clearTimeout(trT); trT = setTimeout(translateVi, 80); }).observe(document.body, { childList: true, subtree: true });
