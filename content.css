@@ -1249,3 +1249,8 @@ html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act .btn + .btn { m
 html.e360x-on:not(#e360x) #e360x-cw .cw-gt b a { color: #0a66d8; text-decoration: underline; }
 html.e360x-on:not(#e360x) #scheduleTable td .e360x-gt { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: #0a66d8; white-space: nowrap; }
 html.e360x-on:not(#e360x) .e360x-sched td.c-gt { font-weight: 700; color: #0a66d8; white-space: nowrap; }
+/* GT1 / GT2: ID của mình tô xanh đậm, người kia chữ thường */
+html.e360x-on:not(#e360x) #scheduleTable td.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable td.e360x-gt2 { white-space: nowrap; font-size: 14px !important; color: #1d1d1f; }
+html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt1, html.e360x-on:not(#e360x) #scheduleTable th.e360x-gt2 { white-space: nowrap; }
+html.e360x-on:not(#e360x) .e360x-sched td.c-gt { font-weight: 500; color: #1d1d1f; }
+html.e360x-on:not(#e360x) #scheduleTable td.is-me, html.e360x-on:not(#e360x) .e360x-sched td.c-gt.is-me, html.e360x-on:not(#e360x) #e360x-cw .cw-gt b.is-me { color: #0a66d8 !important; font-weight: 700 !important; }

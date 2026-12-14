@@ -12,12 +12,12 @@
       var a = c[7].textContent.trim(), b = c[8].textContent.trim();
       var mine = c[7].querySelector('.text-info') ? 1 : c[8].querySelector('.text-info') ? 2 : 0;
       if (mine === 1) me = a; else if (mine === 2) me = b;
-      map[key(c[1].textContent.trim(), c[2].textContent, c[4].textContent, c[6].textContent)] = mine === 1 ? b : mine === 2 ? a : [a, b].filter(Boolean).join(' / ');
+      map[key(c[1].textContent.trim(), c[2].textContent, c[4].textContent, c[6].textContent)] = [a, b];
     });
     chrome.storage.local.get('e360x-gt', function (r) {
       var old = (r && r['e360x-gt'] && r['e360x-gt'].map) || {}, lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-      Object.keys(old).forEach(function (k) { if (!(k in map) && k.slice(0, 10) >= lim) map[k] = old[k]; });
-      chrome.storage.local.set({ 'e360x-gt': { ts: Date.now(), me: me, map: map } }, function () {
+      Object.keys(old).forEach(function (k) { if (!(k in map) && k.slice(0, 10) >= lim && Array.isArray(old[k])) map[k] = old[k]; });
+      chrome.storage.local.set({ 'e360x-gt': { ts: Date.now(), me: me, map: map, v: 2 } }, function () {
         try { chrome.runtime.sendMessage({ type: 'e360x-gt-done' }); } catch (e) { }
       });
     });
