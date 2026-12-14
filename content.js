@@ -544,8 +544,22 @@
         td.title = s.trim();
         t.classList.add('e360x-pc'); var c = document.createElement('td'); c.className = 'e360x-ca'; c.textContent = m[4];
         td.insertAdjacentElement('afterend', c);
+        tr.setAttribute('data-e360x-k', [m[1], m[2], m[3], m[4]].join('\u0001'));
+      });
+      gtCells();
+    }
+    // Ô "GT" (giám thị số mấy) thêm tên giám thị coi cùng
+    function gtCells() {
+      var hgt = t.querySelectorAll('thead th')[3]; if (hgt && !hgt.dataset.e360x) { hgt.dataset.e360x = 1; hgt.textContent = 'GT / Coi cùng'; }
+      t.querySelectorAll('tbody > tr[data-e360x-k]').forEach(function (tr) {
+        var k = tr.getAttribute('data-e360x-k').split('\u0001'), cell = tr.children[3]; if (!cell) return;
+        var room = (tr.children[9] && tr.children[9].textContent.trim()) || k[2], cls = (tr.children[4] && tr.children[4].textContent.trim()) || k[1];
+        var p = gtFind(k[0], cls, room, k[3]) || '', s = cell.querySelector('.e360x-gt');
+        if (!s) { if (!p) return; s = document.createElement('span'); s.className = 'e360x-gt'; cell.appendChild(s); }
+        if (s.textContent !== p) s.textContent = p;
       });
     }
+    gtHooks.push(gtCells);
     rows();
     var tb = t.querySelector('tbody');
     new MutationObserver(function () { clearTimeout(rows.t); rows.t = setTimeout(rows, 30); }).observe(t, { childList: true, subtree: true });
@@ -585,19 +599,19 @@
         if (!map[r.date]) { map[r.date] = { date: r.date, d: r.d, items: [] }; groups.push(map[r.date]); }
         map[r.date].items.push(r);
       });
-      var h = '<thead><tr><th class="c-ca">Ca</th><th>Lớp</th><th>Môn thi</th><th>Phòng</th><th class="c-t">Bắt đầu</th><th class="c-t">Kết thúc</th><th>Ghi chú</th></tr></thead>';
+      var h = '<thead><tr><th class="c-ca">Ca</th><th>Lớp</th><th>Môn thi</th><th>Phòng</th><th class="c-gt">Coi cùng</th><th class="c-t">Bắt đầu</th><th class="c-t">Kết thúc</th><th>Ghi chú</th></tr></thead>';
       groups.forEach(function (g, gi) {
         var diff = g.d ? Math.round((g.d - today) / 864e5) : null;
         var tag = diff === 0 ? '<i class="tg tg-today">Hôm nay</i>' : diff === 1 ? '<i class="tg tg-next">Ngày mai</i>' : diff !== null && diff < 0 ? '<i class="tg tg-past">Đã qua</i>' : '';
         h += '<tbody class="g ' + (gi % 2 ? 'g-odd' : 'g-even') + (diff === 0 ? ' g-today' : '') + (diff !== null && diff < 0 ? ' g-past' : '') + '">';
-        h += '<tr class="g-head"><td colspan="7"><b>' + esc(g.d ? WD[g.d.getDay()] : '') + '</b> <span class="g-date">' + esc(g.date) + '</span>' + tag + '<span class="g-count">' + g.items.length + ' ca</span></td></tr>';
+        h += '<tr class="g-head"><td colspan="8"><b>' + esc(g.d ? WD[g.d.getDay()] : '') + '</b> <span class="g-date">' + esc(g.date) + '</span>' + tag + '<span class="g-count">' + g.items.length + ' ca</span></td></tr>';
         g.items.sort(function (a, b) { return (+a.ca || 0) - (+b.ca || 0); }).forEach(function (r) {
           h += '<tr title="' + esc(r.plan) + '"><td class="c-ca"><span class="ca">Ca ' + esc(r.ca) + '</span></td><td class="c-cls">' + esc(r.cls) + '</td><td>' + esc(r.mon) + '</td><td class="c-room">' + esc(r.room) +
-            '</td><td class="c-t">' + esc(r.bd) + '</td><td class="c-t">' + esc(r.kt) + '</td><td class="c-note">' + esc(r.note) + (r.st ? ' <span class="st">' + esc(r.st) + '</span>' : '') + '</td></tr>';
+            '</td><td class="c-gt">' + esc(gtFind(r.date, r.cls, r.room, r.ca) || '') + '</td><td class="c-t">' + esc(r.bd) + '</td><td class="c-t">' + esc(r.kt) + '</td><td class="c-note">' + esc(r.note) + (r.st ? ' <span class="st">' + esc(r.st) + '</span>' : '') + '</td></tr>';
         });
         h += '</tbody>';
       });
-      if (!groups.length) h += '<tbody><tr><td colspan="7" class="empty">Không có lịch coi thi.</td></tr></tbody>';
+      if (!groups.length) h += '<tbody><tr><td colspan="8" class="empty">Không có lịch coi thi.</td></tr></tbody>';
       tbl.innerHTML = h;
       var n = 0; groups.forEach(function (g) { n += g.items.length; });
       bar.querySelector('.e360x-sched-sum').textContent = groups.length ? n + ' ca · ' + groups.length + ' ngày' : '';
@@ -606,7 +620,49 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
     var t = 0;
     new MutationObserver(function () { clearTimeout(t); t = setTimeout(render, 60); }).observe(src, { childList: true, subtree: true, characterData: true });
-    render();
+    render(); gtHooks.push(render);
+  }
+
+  // ===== Giám thị coi cùng: lấy từ bảng "Lịch thi 7 ngày tới" trên gv.poly.edu.vn/admin (dùng phiên đăng nhập sẵn có của người dùng) =====
+  var GT_KEY = 'e360x-gt', GT = null, GT_ST = '', gtHooks = [];
+  function gtKey(d, cls, room, ca) {
+    var m = String(d).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) d = m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return [d, cls, room, ca].map(function (s) { return String(s || '').replace(/\s+/g, '').toUpperCase(); }).join('|');
+  }
+  function gtFind(d, cls, room, ca) { return GT && GT.map ? GT.map[gtKey(d, cls, room, ca)] : undefined; }
+  function gtParse(doc) {
+    var t = [].filter.call(doc.querySelectorAll('table'), function (x) { return x.tHead && /Giám thị 2/.test(x.tHead.textContent); })[0];
+    if (!t || !t.tBodies[0]) return null;
+    var map = {}, me = '';
+    [].forEach.call(t.tBodies[0].rows, function (tr) {
+      var c = tr.cells; if (c.length < 9) return;
+      var a = c[7].textContent.trim(), b = c[8].textContent.trim();
+      var mine = c[7].querySelector('.text-info') ? 1 : c[8].querySelector('.text-info') ? 2 : 0;
+      if (mine === 1) me = a; else if (mine === 2) me = b;
+      map[gtKey(c[1].textContent.trim(), c[2].textContent, c[4].textContent, c[6].textContent)] = mine === 1 ? b : mine === 2 ? a : [a, b].filter(Boolean).join(' / ');
+    });
+    return { ts: Date.now(), me: me, map: map };
+  }
+  function gtRun() { gtHooks.forEach(function (f) { try { f(); } catch (e) { } }); }
+  function gtSave(n) {
+    var old = (GT && GT.map) || {}, lim = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    Object.keys(old).forEach(function (k) { if (!(k in n.map) && k.slice(0, 10) >= lim) n.map[k] = old[k]; });
+    GT = n; var o = {}; o[GT_KEY] = n; try { chrome.storage.local.set(o); } catch (e) { }
+  }
+  function setupGt() {
+    if (window.top !== window || !window.chrome || !chrome.storage) return;
+    chrome.storage.local.get(GT_KEY, function (r) {
+      GT = (r && r[GT_KEY]) || null; gtRun();
+      if (GT && Date.now() - GT.ts < 2 * 3600e3) return;
+      GT_ST = 'loading';
+      sendBg({ type: 'e360x-gt' }).then(function (res) {
+        var n = res && res.html ? gtParse(new DOMParser().parseFromString(res.html, 'text/html')) : null;
+        if (n) { gtSave(n); GT_ST = ''; } else GT_ST = 'login';
+        gtRun();
+      });
+    });
+    chrome.storage.onChanged.addListener(function (ch) { if (ch[GT_KEY] && ch[GT_KEY].newValue) { GT = ch[GT_KEY].newValue; GT_ST = ''; gtRun(); } });
   }
 
   // ===== Cập nhật: kiểm tra bản mới trên GitHub, hướng dẫn chép đè, nút tải lại tiện ích =====
@@ -916,6 +972,16 @@
     var hd = menu.querySelector(':scope > li.header');
     if (hd) hd.insertAdjacentElement('afterend', li); else menu.insertBefore(li, menu.firstChild);
     document.documentElement.classList.add('e360x-cw-moved');
+    // Dòng "Coi cùng": giám thị còn lại của ca này (từ GV)
+    if (m.length >= 4) gtHooks.push(function () {
+      var p = gtFind(m[0], m[1], m[2], m.slice(3).join('.')), r = li.querySelector('.cw-gt');
+      if (!r) { r = document.createElement('div'); r.className = 'cw-r cw-gt'; r.innerHTML = '<span>Coi cùng</span><b></b>'; var ref = li.querySelector('.cw-r:nth-of-type(4)'); var rows = li.querySelectorAll('.cw-r'); (rows[3] || rows[rows.length - 1]).insertAdjacentElement('afterend', r); }
+      var b = r.querySelector('b'); b.innerHTML = '';
+      if (p) b.textContent = p;
+      else if (GT_ST === 'loading') b.textContent = 'đang lấy…';
+      else if (GT_ST === 'login' || !GT) { var a = document.createElement('a'); a.href = 'https://gv.poly.edu.vn/admin'; a.target = '_blank'; a.textContent = 'Mở GV để lấy'; a.title = 'Đăng nhập gv.poly.edu.vn, tiện ích sẽ tự lấy tên giám thị coi cùng'; b.appendChild(a); }
+      else b.textContent = '—';
+    });
   }
 
   // Nút "↓ Xuống cuối" khi đang ở đầu trang (cùng chỗ, cùng kiểu với nút "↑ Lên đầu" của trang)
@@ -2025,6 +2091,7 @@
       setupSchedulePage();
       if (!document.getElementById('e360x-sched')) root.classList.remove('e360x-sched-page');
     }
+    if (gtHooks.length) setupGt();
     var hdr = document.querySelector('.content-header-big');
     if (hdr && window.ResizeObserver) new ResizeObserver(measureHeader).observe(hdr);
     measureHeader();

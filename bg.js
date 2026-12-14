@@ -48,6 +48,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
     } catch (e) { reply({ ok: false, needSetup: true, error: String(e.message || e) }); }
     return true;
   }
+  if (msg && msg.type === 'e360x-gt') {
+    // Lấy trang Bảng điều khiển GV (bảng "Lịch thi 7 ngày tới") bằng phiên đăng nhập sẵn có; không đăng nhập hộ
+    fetch('https://gv.poly.edu.vn/admin', { credentials: 'include', cache: 'no-store' })
+      .then((r) => r.text().then((html) => reply({ ok: r.ok, url: r.url, html: /Giám thị 2/.test(html) ? html : '' })))
+      .catch((e) => reply({ ok: false, error: String(e.message || e) }));
+    return true;
+  }
   if (msg && msg.type === 'e360x-open') {
     try {
       chrome.runtime.sendNativeMessage('com.e360x.updater', { cmd: 'open' }, (r) => {

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Giao diện gọn cho trang coi thi e360 (không chính thức)",
-  "version": "1.42.7",
+  "version": "1.43.0",
   "description": "Tiện ích không chính thức: làm gọn giao diện trang coi thi e360, thêm bảng nhập điểm trượt và phím tắt. Không thu thập dữ liệu.",
   "icons": {
     "16": "icon16.png",
@@ -34,6 +34,15 @@
       ],
       "run_at": "document_idle",
       "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://gv.poly.edu.vn/admin*"
+      ],
+      "js": [
+        "gv.js"
+      ],
+      "run_at": "document_idle"
     }
   ],
   "short_name": "Coi thi e360 gọn",
@@ -46,5 +55,8 @@
     "downloads",
     "downloads.open"
   ],
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnNrNuFaLj+vYKZrX6hbif6SnW6NiBvFIGyGBrhVfe/kfc8KimsswfxO8GVK36AMIW4NF3DmTjADcehk+gW4PHTgXttCtnnv0u1TMEgCPUZLlMkMJ8k47eAacyCeYXdAC3Stn+ArQt6gjB7a9kFJ6+jte/2kkx2PpMiNavzHb5C/Ae3vDIj2BRclbSz8RMQwWyQLpsvW/ON31n0AqqrH2TIx9exPqi1UhmCSb/4QcXzyrmDwzULOw+B/fhr/KZ3e4QVQNFtTp5gkScbiOmzMHC6auwfScOn+4jjsdUZ3BxiYhwxLdCAVRosAdvBBSutQa3ew1wgHUxdxuWYhdLEXRYQIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnNrNuFaLj+vYKZrX6hbif6SnW6NiBvFIGyGBrhVfe/kfc8KimsswfxO8GVK36AMIW4NF3DmTjADcehk+gW4PHTgXttCtnnv0u1TMEgCPUZLlMkMJ8k47eAacyCeYXdAC3Stn+ArQt6gjB7a9kFJ6+jte/2kkx2PpMiNavzHb5C/Ae3vDIj2BRclbSz8RMQwWyQLpsvW/ON31n0AqqrH2TIx9exPqi1UhmCSb/4QcXzyrmDwzULOw+B/fhr/KZ3e4QVQNFtTp5gkScbiOmzMHC6auwfScOn+4jjsdUZ3BxiYhwxLdCAVRosAdvBBSutQa3ew1wgHUxdxuWYhdLEXRYQIDAQAB",
+  "host_permissions": [
+    "https://gv.poly.edu.vn/*"
+  ]
 }

@@ -1245,3 +1245,7 @@ html.e360x-on:not(#e360x) #checkInTable thead th:has(.e360x-menu-act) { position
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act { float: none !important; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); margin: 0 !important; display: flex !important; }
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act .btn { margin: 0 !important; }
 html.e360x-on:not(#e360x) #checkInTable thead th .e360x-menu-act .btn + .btn { margin-left: 10px !important; }
+/* Giám thị coi cùng */
+html.e360x-on:not(#e360x) #e360x-cw .cw-gt b a { color: #0a66d8; text-decoration: underline; }
+html.e360x-on:not(#e360x) #scheduleTable td .e360x-gt { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: #0a66d8; white-space: nowrap; }
+html.e360x-on:not(#e360x) .e360x-sched td.c-gt { font-weight: 700; color: #0a66d8; white-space: nowrap; }
