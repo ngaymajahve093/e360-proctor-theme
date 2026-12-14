@@ -819,6 +819,13 @@
       if (Math.abs(y - last) < 1) still++; else still = 0;
       last = y;
       if (still >= 4 || Date.now() - t0 > 2500) {   // đứng yên ~4 khung hình = đã trượt xong
+        // Phóng to CHỮ tên (bọc trong span), không phóng cả ô -> nền ô không bị lòi ra ngoài dòng
+        var td = tr.children[3];
+        if (td && !td.querySelector('.e360x-nm')) {
+          var sp = document.createElement('span'); sp.className = 'e360x-nm';
+          while (td.firstChild) sp.appendChild(td.firstChild);
+          td.appendChild(sp);
+        }
         tr.classList.remove('e360x-flash'); void tr.offsetWidth;
         tr.classList.add('e360x-flash');
         clearTimeout(tr._e360xFlash);
