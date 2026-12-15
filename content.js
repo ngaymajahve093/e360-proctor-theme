@@ -964,6 +964,12 @@
     grpSet(code, g);
     if (inp) { inp.value = g; grpPaint(tr, g); grpSchedule(true); }
   }
+  // Mình là GT2 và GT1 đã chia nhóm SV này (lưu trên hệ thống) -> trả về nhóm của GT1, ngược lại null
+  function grpLock(tr) {
+    if (grpRole() === 1) return null;
+    var o = tr.querySelector('textarea.e360x-pn-orig'), sv = o && o.dataset.e360xGl ? JSON.parse(o.dataset.e360xGl) : null;
+    return sv && sv.r === 1 ? sv.g : null;
+  }
   // Đổi nhóm -> ghi lại dòng "Nhóm: ..." vào ô nhận xét; save=true thì bấm Lưu của dòng đó
   function grpToNote(tr, save) {
     var w = tr.querySelector('.e360x-pn'); if (!w) return;
@@ -1028,7 +1034,8 @@
     document.addEventListener('keydown', function (e) {
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp') || e.key !== 'Enter') return;
       e.preventDefault();
-      var tr = t.closest('tr'), g = t.value.trim();
+      var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
+      if (lk !== null && lk !== g) { t.value = lk; t.title = 'GT1 đã chia nhóm cho SV này: ' + (lk || '(không nhóm)'); t.classList.add('is-locked'); setTimeout(function () { t.classList.remove('is-locked'); }, 1500); return; }
       t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
       t.classList.add('is-wait');
       setTimeout(function () {
@@ -1038,7 +1045,9 @@
     }, true);
     document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: chỉ lưu, chưa xếp lại
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp')) return;
-      var tr = t.closest('tr'), g = t.value.trim(); grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, false);
+      var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
+      if (lk !== null && lk !== g) { t.value = lk; return; }
+      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, false);
     }, true);
   }
 
@@ -1244,11 +1253,28 @@
     return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); }).filter(Boolean);
   }
   // Nhóm SV lưu ở dòng đầu ô nhận xét ("Nhóm: Nhóm 1") để 2 giám thị cùng thấy
+  // Dạng "Nhóm: Nhóm 1 | GT1": ghi kèm vai trò người đặt; nhóm do GT1 đặt được ưu tiên
   var NS_GRP_RE = /^Nh[oó]m\s*:\s*(.*)$/i;
   function nsGrpOf(v) {
     var ls = nsLines(v);
-    for (var i = 0; i < ls.length; i++) { var m = ls[i].replace(/^['‘’`"]+\s*/, '').match(NS_GRP_RE); if (m) return m[1].trim().slice(0, 12); }
+    for (var i = 0; i < ls.length; i++) {
+      var m = ls[i].replace(/^['‘’`"]+\s*/, '').match(NS_GRP_RE); if (!m) continue;
+      var t = m[1].match(/^(.*?)\s*\|\s*GT\s*([12])\s*$/i);
+      return t ? { g: t[1].trim().slice(0, 12), r: +t[2] } : { g: m[1].trim().slice(0, 12), r: 0 };
+    }
     return null;
+  }
+  // Vai trò của mình trong ca: dòng "GT: congtv11 (GT:2)" ở menu trái của trang
+  function grpRole() {
+    if (grpRole.v) return grpRole.v;
+    var h = [].map.call(document.querySelectorAll('.sidebar-menu li.header'), function (e) { return e.textContent; }).join(' ');
+    var m = h.match(/\(\s*GT\s*[:\-]?\s*([12])\s*\)/i);
+    return m ? (grpRole.v = +m[1]) : 0;
+  }
+  function nsGrpLine(orig, mine) {
+    var sv = orig.dataset.e360xGl ? JSON.parse(orig.dataset.e360xGl) : null, me = grpRole() || 2;
+    if (me === 2 && sv && sv.r === 1) return sv.g ? 'Nhóm: ' + sv.g + ' | GT1' : '';   // GT2 không ghi đè nhóm của GT1
+    return mine ? 'Nhóm: ' + mine + ' | GT' + me : '';
   }
   function nsParse(v) {
     var r = { pos: [], neg: [] };
@@ -1310,7 +1336,12 @@
     orig.dataset.e360xPn = '1';
     orig.classList.add('e360x-pn-orig');
     var g0 = nsGrpOf(orig.value), tr0 = orig.closest('tr');
-    if (g0 !== null && tr0) grpFromNote(tr0, g0);
+    if (g0) orig.dataset.e360xGl = JSON.stringify(g0);
+    if (g0 && tr0) {
+      // Nhóm GT1 đặt: luôn theo. Nhóm GT2 đặt: GT1 đã tự chia cho SV này thì giữ của GT1
+      var own = grpRole() === 1 && g0.r !== 1 && grpLoad()[grpCode(tr0)];
+      if (!own) grpFromNote(tr0, g0.g);
+    }
     var w = document.createElement('div'); w.className = 'e360x-pn';
     var r = nsParse(orig.value);
     var sync = document.createElement('button'); sync.type = 'button'; sync.className = 'e360x-pn-sync'; sync.hidden = true;
@@ -1339,7 +1370,7 @@
     var orig = w.previousElementSibling;
     if (!orig || !orig.classList.contains('e360x-pn-orig')) return;
     var lines = [], trc = orig.closest('tr'), gc = trc && (trc.dataset.e360xGrp || '').trim();
-    if (gc) lines.push('Nhóm: ' + gc);
+    var gl = nsGrpLine(orig, gc); if (gl) lines.push(gl);
     [['pos', '+'], ['neg', '-']].forEach(function (x) {
       nsItems(w.querySelector('.e360x-pn-col[data-k=' + x[0] + ']')).forEach(function (it) {
         lines.push(x[1] + (it.p !== 1 ? nsFmt(it.p) : '') + ' ' + it.t);

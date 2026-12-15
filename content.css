@@ -1296,3 +1296,5 @@ html.e360x-on:not(#e360x) #e360x-rank .rk-asm b { color: #0a58c2; }
 html.e360x-on:not(#e360x) #e360x-rank .rk-no.rk-cup { font-size: 26px; line-height: 1; background: none !important; box-shadow: none !important; color: inherit !important; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
 /* Ẩn gợi ý khen/chê khi bỏ tick */
 html.e360x-on.e360x-nosug:not(#e360x) .e360x-sug { display: none !important; }
+/* GT2 nhập nhóm khác GT1: nháy đỏ, trả về nhóm GT1 */
+html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !important; box-shadow: 0 0 0 3px rgba(215,0,21,.2) !important; }
