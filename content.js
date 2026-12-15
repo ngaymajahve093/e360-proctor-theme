@@ -1849,6 +1849,7 @@
     function item(s, ord, i) {
       var li = document.createElement('li'); li.className = 'pk-it'; li.dataset.c = s.code;
       if (chosen && (chosen.m || [chosen]).some(function (x) { return x.code === s.code; })) li.classList.add('is-new');
+      var sp = document.createElement('span'); sp.className = 'pk-gh is-sp'; li.appendChild(sp);   // chỗ cho nút kéo cả nhóm (giữ thẳng hàng)
       var h = document.createElement('span'); h.className = 'pk-h'; h.textContent = '⠿'; h.title = 'Kéo để sắp xếp';
       li.appendChild(h);
       if (ord) { var no = document.createElement('b'); no.className = 'pk-no'; no.textContent = i + 1; li.appendChild(no); }
@@ -1922,7 +1923,7 @@
           li.classList.toggle('g-bot', !(its[i + 1] && its[i + 1].dataset.g === g));
           if (top && its[i + 1] && its[i + 1].dataset.g === g) {   // nhóm từ 2 người: nút kéo cả nhóm
             var gh = document.createElement('span'); gh.className = 'pk-gh'; gh.textContent = '⇅'; gh.title = 'Kéo cả ' + g + ' để xếp thứ tự';
-            li.insertBefore(gh, li.firstChild);
+            li.replaceChild(gh, li.querySelector('.pk-gh.is-sp'));
             gh.addEventListener('mousedown', function () { li.draggable = true; li.dataset.gdrag = '1'; });
           }
         });
