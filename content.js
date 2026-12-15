@@ -872,6 +872,16 @@
       bar.appendChild(lab);
       t.classList.toggle('e360x-hc' + (i + 1), hidden);
     });
+    // Dấu tick ẩn/hiện các gợi ý khen/chê (chip "+ Báo cáo"...) ở cột nhận xét
+    var sk = 'e360x-hide-sug', lab2 = document.createElement('label'); lab2.className = 'e360x-colck';
+    var cb2 = document.createElement('input'); cb2.type = 'checkbox'; cb2.checked = localStorage.getItem(sk) !== '1';
+    lab2.appendChild(cb2); lab2.appendChild(document.createTextNode('Gợi ý khen/chê'));
+    cb2.addEventListener('change', function () {
+      try { localStorage.setItem(sk, cb2.checked ? '0' : '1'); } catch (x) {}
+      root.classList.toggle('e360x-nosug', !cb2.checked);
+    });
+    root.classList.toggle('e360x-nosug', !cb2.checked);
+    bar.appendChild(lab2);
     host.appendChild(bar);
     if (document.getElementById('number-pc-container') && !document.getElementById('e360x-dock-legend')) {
       var lg = document.createElement('span'); lg.id = 'e360x-dock-legend';

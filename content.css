@@ -1294,3 +1294,5 @@ html.e360x-on:not(#e360x) .e360x-panel-asm { font-style: normal; margin-left: 10
 html.e360x-on:not(#e360x) #e360x-rank .rk-asm b { color: #0a58c2; }
 /* Xếp hạng: top 1-2-3 hiện cúp / huy chương */
 html.e360x-on:not(#e360x) #e360x-rank .rk-no.rk-cup { font-size: 26px; line-height: 1; background: none !important; box-shadow: none !important; color: inherit !important; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+/* Ẩn gợi ý khen/chê khi bỏ tick */
+html.e360x-on.e360x-nosug:not(#e360x) .e360x-sug { display: none !important; }
