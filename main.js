@@ -63,6 +63,50 @@
       try { soft(); } catch (e) { orig(); }
     };
     window.RefreshData.e360x = true;
+
+    // Dãy số máy: trang xóa và dựng lại toàn bộ (html) mỗi lần làm mới -> ô số chớp trắng.
+    // Ở đây: lấy HTML trang định dựng, so với ô hiện có, chỉ đổi thuộc tính/nội dung ô nào khác (giữ lớp e360x-* của tiện ích).
+    (function hookCircles(n) {
+      if (typeof window.renderNumberCircles !== 'function') { if (n < 100) setTimeout(function () { hookCircles(n + 1); }, 100); return; }
+      if (window.renderNumberCircles.e360x) return;
+      var origR = window.renderNumberCircles;
+      function keyOf(el) { return el.getAttribute('data-no') || el.textContent.trim(); }
+      function morph(box, html) {
+        var tmp = document.createElement('div'); tmp.innerHTML = html;
+        var nw = [].slice.call(tmp.children), old = [].slice.call(box.children);
+        if (nw.length !== old.length || nw.some(function (e, i) { return e.tagName !== old[i].tagName || keyOf(e) !== keyOf(old[i]); })) return false;   // khác danh sách: để trang dựng lại như cũ
+        nw.forEach(function (ne, i) {
+          var oe = old[i];
+          [].forEach.call(ne.attributes, function (at) {
+            if (at.name === 'class') {
+              var keep = oe.className.split(/\s+/).filter(function (c) { return /^e360x-/.test(c) || c === 'active'; });
+              var cls = (at.value + ' ' + keep.join(' ')).trim().split(/\s+/).filter(function (c, k, a) { return c && a.indexOf(c) === k; }).join(' ');
+              if (oe.className !== cls) oe.className = cls;
+            } else if (oe.getAttribute(at.name) !== at.value) oe.setAttribute(at.name, at.value);
+          });
+          [].slice.call(oe.attributes).forEach(function (at) {
+            if (!ne.hasAttribute(at.name) && !/^(data-e360x|aria-label|class$)/.test(at.name)) oe.removeAttribute(at.name);
+          });
+          if (oe.innerHTML !== ne.innerHTML) oe.innerHTML = ne.innerHTML;
+        });
+        return true;
+      }
+      window.renderNumberCircles = function (data) {
+        var box = document.getElementById('number-pc-container'), $ = window.jQuery;
+        if (!box || !box.children.length || !$) return origR.apply(this, arguments);
+        var realHtml = $.fn.html, captured = null;
+        $.fn.html = function (v) {
+          if (arguments.length && this.length === 1 && this[0] === box && typeof v === 'string') { captured = v; return this; }
+          return realHtml.apply(this, arguments);
+        };
+        var res;
+        try { res = origR.apply(this, arguments); } finally { $.fn.html = realHtml; }
+        var ok = false;
+        if (captured !== null) { try { ok = morph(box, captured); } catch (e) { ok = false; } }
+        return ok || captured === null ? res : origR.apply(this, arguments);
+      };
+      window.renderNumberCircles.e360x = true;
+    })(0);
     var btn = document.getElementById('btnCheckInOutFilter');
     if (btn) btn.onclick = function () { orig(); };   // đổi bộ lọc thì vẫn tải lại cả bảng như cũ
   })();
