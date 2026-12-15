@@ -990,6 +990,21 @@
     document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { var m = (tr.dataset.e360xGrp || '').match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; });
     for (var n = 1; ; n++) if (!used[n]) return 'Nhóm ' + n;
   }
+  // Lần đầu dựng trang (mỗi lần tải lại) trên máy GT1: nhóm của GT1 khác hệ thống -> lấy nhóm GT1 làm chung, lưu lên để GT2 đồng bộ theo.
+  // Chỉ đẩy khi GT1 có nhóm cho SV đó (GT1 chưa chia thì lấy theo hệ thống). Sau lần đầu: ai lưu sau thì theo người đó.
+  var grpInit = {}, grpPushN = 0;
+  function grpGt1Push(tr, sv) {
+    var code = grpCode(tr); if (!code || grpInit[code]) return false;
+    grpInit[code] = 1;
+    if (grpRole() !== 1) return false;
+    var it = grpLoad()[code], mine = it ? it.g : '';
+    if (!mine || mine === sv) return false;
+    setTimeout(function () {
+      var inp = tr.querySelector('input.e360x-grp'); if (inp) inp.value = mine;
+      grpPaint(tr, mine); grpToNote(tr, true); grpSchedule(true);
+    }, 300 + 250 * grpPushN++);   // lưu lần lượt
+    return true;
+  }
   // Mình là GT2 và GT1 đã chia nhóm SV này (lưu trên hệ thống) -> trả về nhóm của GT1, ngược lại null
   function grpLock(tr) {
     return null;   // không khoá: 2 giám thị đều sửa được
@@ -1368,8 +1383,8 @@
     var g0 = nsGrpOf(orig.value), tr0 = orig.closest('tr');
     if (g0) orig.dataset.e360xGl = JSON.stringify(g0);
     if (g0 && tr0) {
-      grpFromNote(tr0, g0.g);   // nhóm đã lưu trên hệ thống (lần lưu mới nhất của 1 trong 2 GT) luôn được dùng
-    }
+      if (!grpGt1Push(tr0, g0.g)) grpFromNote(tr0, g0.g);   // nhóm đã lưu trên hệ thống (lần lưu mới nhất) được dùng
+    } else if (tr0) grpGt1Push(tr0, '');
     var w = document.createElement('div'); w.className = 'e360x-pn';
     var r = nsParse(orig.value);
     var sync = document.createElement('button'); sync.type = 'button'; sync.className = 'e360x-pn-sync'; sync.hidden = true;
