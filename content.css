@@ -1311,3 +1311,17 @@ html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !imp
 #e360x-pick .pk-gx { margin-left: 5px; cursor: pointer; opacity: .55; font-weight: 700; }
 #e360x-pick .pk-gx:hover { opacity: 1; color: #d70015; }
 #e360x-pick .pk-clrg { color: #d70015; }
+/* Quay chọn SV: ô tròn trạng thái + ASM + ký */
+#e360x-pick .pk-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #c7c7cc; }
+#e360x-pick .pk-dot.is-present { background: #1d9d4a; }
+#e360x-pick .pk-dot.is-late { background: #ff9f0a; }
+#e360x-pick .pk-dot.is-absent { background: #d70015; }
+#e360x-pick .pk-dot.is-score { box-shadow: inset 0 0 0 3px #ffd60a; }
+#e360x-pick .pk-dot.is-sign { box-shadow: inset 0 0 0 2px #ffd60a, 0 0 0 2px #7d3cf0; }
+#e360x-pick .pk-dot.is-sign:not(.is-score) { box-shadow: 0 0 0 2px #7d3cf0; }
+#e360x-pick .pk-ex { margin-left: 6px; }
+#e360x-pick .pk-ex em { font-style: normal; font-weight: 600; font-size: 11px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; }
+#e360x-pick .pk-asm { color: #946200; background: #fff6d6; }
+#e360x-pick .pk-asm.is-na { color: #8e8e93; background: #f2f2f5; }
+#e360x-pick .pk-sg { color: #8e8e93; background: #f2f2f5; }
+#e360x-pick .pk-sg.is-ok { color: #7d3cf0; background: #f1eaff; }

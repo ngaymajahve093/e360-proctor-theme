@@ -1759,6 +1759,7 @@
       var src = img && img.naturalWidth > 1 ? (img.currentSrc || img.src) : '';
       var att = tr.querySelector('.e360x-opt.is-on[data-k]:not([data-k=note]):not([data-k=clear])');
       out.push({ tr: tr, code: code, pc: pc, name: name, src: src, att: att ? att.dataset.k : '' });
+      var me = out[out.length - 1]; me.asm = asmOf(tr); me.signed = grpSigned(tr); me.scored = me.asm > 0;
     });
     return out;
   }
@@ -1860,6 +1861,10 @@
         });
         li.appendChild(cb); li.classList.toggle('is-off', !cb.checked);
       }
+      // Ô tròn trạng thái (giống dãy số máy): màu = điểm danh, viền vàng = có điểm, viền tím = đã ký
+      var dot = document.createElement('i'); dot.className = 'pk-dot is-' + (s.att || 'none') + (s.scored ? ' is-score' : '') + (s.signed ? ' is-sign' : '');
+      dot.title = ({ present: 'Có mặt', late: 'Muộn', absent: 'Vắng' }[s.att] || 'Chưa điểm danh') + (s.scored ? ' · Có điểm' : '') + (s.signed ? ' · Đã ký' : '');
+      li.appendChild(dot);
       var av = document.createElement('span'); av.className = 'pk-av';
       if (s.src) av.style.backgroundImage = 'url("' + s.src + '")';
       li.appendChild(av);
@@ -1867,6 +1872,10 @@
       t.innerHTML = '<span class="a"></span><span class="b"></span>';
       t.firstChild.textContent = s.name;
       t.lastChild.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
+      var ex = document.createElement('span'); ex.className = 'pk-ex';
+      var ea = document.createElement('em'); ea.className = 'pk-asm' + (s.scored ? '' : ' is-na'); ea.textContent = 'ASM ' + (s.scored ? (Math.round(s.asm * 10) / 10) : 'N/A');
+      var es = document.createElement('em'); es.className = 'pk-sg' + (s.signed ? ' is-ok' : ''); es.textContent = s.signed ? 'Đã ký' : 'Chưa ký';
+      ex.appendChild(ea); ex.appendChild(es); t.lastChild.appendChild(ex);
       li.appendChild(t);
       var gn = gOf(s);
       if (gn) {
