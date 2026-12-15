@@ -986,6 +986,7 @@
   function grpToNote(tr, save) {
     var w = tr.querySelector('.e360x-pn'); if (!w) return;
     var orig = w.previousElementSibling, before = orig && orig.value;
+    if (orig && !(tr.dataset.e360xGrp || '').trim()) orig.dataset.e360xGclr = '1';
     nsCompose(w);
     if (save && orig && orig.value !== before) { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); }
   }
@@ -1285,7 +1286,9 @@
   }
   function nsGrpLine(orig, mine) {
     var me = grpRole() || 2;   // 2 giám thị đều sửa được: ai lưu sau thì nhóm đó được dùng
-    return mine ? 'Nhóm: ' + mine + ' | GT' + me : '';
+    if (mine) return 'Nhóm: ' + mine + ' | GT' + me;
+    // Đã xoá nhóm: ghi dòng trống "Nhóm: | GTx" để máy kia cũng xoá theo
+    return orig.dataset.e360xGl || orig.dataset.e360xGclr ? 'Nhóm: | GT' + me : '';
   }
   function nsParse(v) {
     var r = { pos: [], neg: [] };
@@ -1762,7 +1765,7 @@
             '<div class="pk-sec"><div class="pk-st">Thứ tự lên thi <span class="n1"></span><button type="button" class="pk-lnk pk-reset">Xoá hết</button></div>' +
               '<ol class="pk-list pk-ord" data-l="ord"></ol></div>' +
             '<div class="pk-sec"><div class="pk-st">Danh sách quay <span class="n2"></span>' +
-              '<button type="button" class="pk-lnk" data-sel="in">SV có mặt</button><button type="button" class="pk-lnk" data-sel="all">Tất cả</button><button type="button" class="pk-lnk" data-sel="none">Bỏ chọn</button></div>' +
+              '<button type="button" class="pk-lnk" data-sel="in">SV có mặt</button><button type="button" class="pk-lnk" data-sel="all">Tất cả</button><button type="button" class="pk-lnk" data-sel="none">Bỏ chọn</button><button type="button" class="pk-lnk pk-clrg" title="Xoá nhóm của tất cả SV (lưu để đồng bộ)">Xoá nhóm</button></div>' +
               '<ul class="pk-list pk-pool" data-l="pool"></ul></div>' +
             '<div class="pk-tip">Tick để cho SV vào lượt quay · Kéo ⠿ để sắp xếp · Kéo thả 1 SV vào giữa SV khác để ghép nhóm</div>' +
           '</div>' +
@@ -1836,6 +1839,9 @@
       var gn = gOf(s);
       if (gn) {
         var gp = document.createElement('i'); gp.className = 'pk-gp'; gp.textContent = gn;
+        var gx = document.createElement('b'); gx.className = 'pk-gx'; gx.textContent = '×'; gx.title = 'Bỏ ' + s.name + ' khỏi ' + gn;
+        gx.addEventListener('click', function (e) { e.stopPropagation(); if (grpAssign(s.tr, '')) { flashTip(s.name + ' đã ra khỏi ' + gn); save(); render(); } });
+        gp.appendChild(gx);
         var gc = s.tr.style.getPropertyValue('--grp-c'); if (gc) { gp.style.setProperty('--grp-c', gc); li.style.setProperty('--grp-c', gc); }
         li.appendChild(gp); li.classList.add('in-grp'); li.dataset.g = gn;
       }
@@ -1971,6 +1977,13 @@
     go.addEventListener('click', spin);
     to.addEventListener('click', function () { if (chosen) goRow(chosen.m ? chosen.m[0] : chosen); });
     d.querySelector('.pk-reset').addEventListener('click', function () { store.list = []; chosen = null; save(); render(); });
+    d.querySelector('.pk-clrg').addEventListener('click', function () {
+      var has = all.filter(function (s) { return gOf(s); });
+      if (!has.length) { flashTip('Chưa có SV nào có nhóm'); return; }
+      if (!confirm('Xoá nhóm của ' + has.length + ' SV? Thay đổi sẽ được lưu để đồng bộ với GT kia.')) return;
+      has.forEach(function (s, i) { setTimeout(function () { grpAssign(s.tr, ''); if (i === has.length - 1) { save(); render(); } }, i * 250); });   // lưu lần lượt, tránh dồn yêu cầu
+      flashTip('Đang xoá nhóm của ' + has.length + ' SV…');
+    });
     d.querySelectorAll('[data-sel]').forEach(function (b) {
       b.addEventListener('click', function () {
         var m = b.dataset.sel;

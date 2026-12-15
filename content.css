@@ -1308,3 +1308,6 @@ html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !imp
 #e360x-pick .pk-tip.is-msg { color: #7c3aed; font-weight: 600; }
 #e360x-pick .pk-card.is-grp .pk-ph { width: auto; display: inline-flex; gap: 8px; background: none; }
 #e360x-pick .pk-card.is-grp .pk-ph img { width: 150px; height: 190px; border-radius: 18px; background: #ececf0; }
+#e360x-pick .pk-gx { margin-left: 5px; cursor: pointer; opacity: .55; font-weight: 700; }
+#e360x-pick .pk-gx:hover { opacity: 1; color: #d70015; }
+#e360x-pick .pk-clrg { color: #d70015; }
