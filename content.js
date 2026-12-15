@@ -965,6 +965,19 @@
     grpSet(code, g);
     if (inp) { inp.value = g; grpPaint(tr, g); grpSchedule(true); }
   }
+  // Gán nhóm cho 1 dòng SV từ chỗ khác (hộp Quay chọn SV): như nhập ở ô Nhóm, tự lưu để đồng bộ
+  function grpAssign(tr, g) {
+    var lk = grpLock(tr); if (lk !== null && lk !== g) return false;
+    var inp = tr.querySelector('input.e360x-grp'); if (inp) inp.value = g;
+    grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true); grpSchedule(true);
+    return true;
+  }
+  // Tên nhóm mới: "Nhóm N" với N nhỏ nhất chưa dùng trong lớp
+  function grpNextName() {
+    var used = {};
+    document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { var m = (tr.dataset.e360xGrp || '').match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; });
+    for (var n = 1; ; n++) if (!used[n]) return 'Nhóm ' + n;
+  }
   // Mình là GT2 và GT1 đã chia nhóm SV này (lưu trên hệ thống) -> trả về nhóm của GT1, ngược lại null
   function grpLock(tr) {
     if (grpRole() === 1) return null;
@@ -1756,7 +1769,7 @@
             '<div class="pk-sec"><div class="pk-st">Danh sách quay <span class="n2"></span>' +
               '<button type="button" class="pk-lnk" data-sel="in">SV có mặt</button><button type="button" class="pk-lnk" data-sel="all">Tất cả</button><button type="button" class="pk-lnk" data-sel="none">Bỏ chọn</button></div>' +
               '<ul class="pk-list pk-pool" data-l="pool"></ul></div>' +
-            '<div class="pk-tip">Tick để cho SV vào lượt quay · Kéo ⠿ để sắp xếp, kéo qua lại giữa 2 danh sách</div>' +
+            '<div class="pk-tip">Tick để cho SV vào lượt quay · Kéo ⠿ để sắp xếp · Kéo thả 1 SV vào giữa SV khác để ghép nhóm</div>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -1764,20 +1777,47 @@
     var card = d.querySelector('.pk-card'), img = d.querySelector('.pk-ph img'), nm = d.querySelector('.pk-nm'), mt = d.querySelector('.pk-mt');
     var cnt = d.querySelector('.pk-cnt'), go = d.querySelector('.pk-go'), to = d.querySelector('.pk-to');
     var ordEl = d.querySelector('.pk-ord'), poolEl = d.querySelector('.pk-pool');
-    var spinning = false, chosen = null;
+    var spinning = false, chosen = null, ph = d.querySelector('.pk-ph');
     function inOrder(c) { return store.list.indexOf(c) >= 0; }
+    function gOf(s) { return (s && s.tr.dataset.e360xGrp || '').trim(); }
     function pool() {
       return store.order.filter(function (c) { return !inOrder(c) && store.off.indexOf(c) < 0; }).map(function (c) { return byCode[c]; });
     }
-    function show(s, final) {
-      if (s.src) { img.src = s.src; card.classList.remove('no-img'); } else { img.removeAttribute('src'); card.classList.add('no-img'); }
-      nm.textContent = s.name;
-      mt.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
+    // Lượt quay theo nhóm: SV cùng nhóm là 1 lượt (lên cùng nhau), SV chưa có nhóm là 1 lượt riêng
+    function units() {
+      var out = [], at = {};
+      pool().forEach(function (s) {
+        var g = gOf(s);
+        if (!g) { out.push({ g: '', m: [s] }); return; }
+        if (at[g] === undefined) { at[g] = out.length; out.push({ g: g, m: [] }); }
+        out[at[g]].m.push(s);
+      });
+      return out;
+    }
+    // Xếp SV cùng nhóm liền nhau (giữ vị trí của người đầu tiên trong nhóm)
+    function cluster(codes) {
+      var out = [], done = {};
+      codes.forEach(function (c) {
+        if (done[c]) return;
+        var g = gOf(byCode[c]);
+        if (!g) { out.push(c); done[c] = 1; return; }
+        codes.forEach(function (x) { if (!done[x] && gOf(byCode[x]) === g) { out.push(x); done[x] = 1; } });
+      });
+      return out;
+    }
+    function show(u, final) {
+      var m = u.m || [u];
+      ph.querySelectorAll('img.pk-x2').forEach(function (x) { x.remove(); });
+      card.classList.toggle('is-grp', m.length > 1);
+      if (m[0].src) { img.src = m[0].src; card.classList.remove('no-img'); } else { img.removeAttribute('src'); card.classList.add('no-img'); }
+      m.slice(1).forEach(function (s) { var x = document.createElement('img'); x.className = 'pk-x2'; x.alt = ''; if (s.src) x.src = s.src; ph.appendChild(x); });
+      nm.textContent = m.map(function (s) { return s.name; }).join(' · ');
+      mt.textContent = (u.g ? u.g + ' · ' : '') + m.map(function (s) { return (s.pc ? 'Máy ' + s.pc : s.code); }).join(', ');
       card.classList.toggle('is-final', !!final);
     }
     function item(s, ord, i) {
       var li = document.createElement('li'); li.className = 'pk-it'; li.dataset.c = s.code;
-      if (chosen && chosen.code === s.code) li.classList.add('is-new');
+      if (chosen && (chosen.m || [chosen]).some(function (x) { return x.code === s.code; })) li.classList.add('is-new');
       var h = document.createElement('span'); h.className = 'pk-h'; h.textContent = '⠿'; h.title = 'Kéo để sắp xếp';
       li.appendChild(h);
       if (ord) { var no = document.createElement('b'); no.className = 'pk-no'; no.textContent = i + 1; li.appendChild(no); }
@@ -1798,6 +1838,12 @@
       t.firstChild.textContent = s.name;
       t.lastChild.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
       li.appendChild(t);
+      var gn = gOf(s);
+      if (gn) {
+        var gp = document.createElement('i'); gp.className = 'pk-gp'; gp.textContent = gn;
+        var gc = s.tr.style.getPropertyValue('--grp-c'); if (gc) { gp.style.setProperty('--grp-c', gc); li.style.setProperty('--grp-c', gc); }
+        li.appendChild(gp); li.classList.add('in-grp'); li.dataset.g = gn;
+      }
       if (s.att === 'absent') { var ab = document.createElement('i'); ab.className = 'pk-ab'; ab.textContent = 'Vắng'; li.appendChild(ab); }
       var g = document.createElement('button'); g.type = 'button'; g.className = 'pk-go1'; g.title = 'Tới dòng SV'; g.textContent = '↗';
       g.addEventListener('click', function () { goRow(s); });
@@ -1814,15 +1860,26 @@
       var n = pool().length;
       d.querySelector('.n1').textContent = '(' + store.list.length + ')';
       d.querySelector('.n2').textContent = '(' + n + '/' + (all.length - store.list.length) + ' được tick)';
-      cnt.textContent = n + ' SV trong lượt quay';
+      var un = units().length;
+      cnt.textContent = n + ' SV trong lượt quay' + (un !== n ? ' · ' + un + ' lượt (theo nhóm)' : '');
       go.disabled = spinning || !n;
       if (!n && !spinning && !chosen) { nm.textContent = 'Không còn SV để quay'; mt.textContent = 'Tick thêm SV ở danh sách bên phải'; card.classList.remove('is-final'); }
     }
     function render() {
       ordEl.innerHTML = ''; poolEl.innerHTML = '';
+      store.list = cluster(store.list);
       store.list.forEach(function (c, i) { ordEl.appendChild(item(byCode[c], true, i)); });
       if (!store.list.length) { var e = document.createElement('li'); e.className = 'pk-empty'; e.textContent = 'Chưa có ai. Bấm Quay, hoặc kéo SV từ dưới lên đây.'; ordEl.appendChild(e); }
+      store.order = cluster(store.order);
       store.order.forEach(function (c) { if (!inOrder(c)) poolEl.appendChild(item(byCode[c], false)); });
+      [ordEl, poolEl].forEach(function (ul) {
+        var its = ul.querySelectorAll('.pk-it');
+        its.forEach(function (li, i) {
+          var g = li.dataset.g; if (!g) return;
+          li.classList.toggle('g-top', !(its[i - 1] && its[i - 1].dataset.g === g));
+          li.classList.toggle('g-bot', !(its[i + 1] && its[i + 1].dataset.g === g));
+        });
+      });
       counts();
     }
     // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
@@ -1835,31 +1892,58 @@
       });
       li.addEventListener('dragend', function () {
         li.draggable = false; li.classList.remove('is-drag');
-        if (!drag) return; drag = null; commit();
+        if (!drag) return; drag = null;
+        var jt = d.querySelector('.pk-it.is-join');
+        if (jt) { jt.classList.remove('is-join'); commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
+        commit();
       });
     }
     [ordEl, poolEl].forEach(function (ul) {
       ul.addEventListener('dragover', function (e) {
         if (!drag) return; e.preventDefault();
         var emp = ul.querySelector('.pk-empty'); if (emp) emp.remove();
-        var items = [].slice.call(ul.querySelectorAll('.pk-it:not(.is-drag)')), before = null;
+        var items = [].slice.call(ul.querySelectorAll('.pk-it:not(.is-drag)')), before = null, join = null;
         for (var i = 0; i < items.length; i++) {
           var r = items[i].getBoundingClientRect();
+          // Thả vào giữa 1 SV (và lệch sang phải phần tay kéo) -> ghép nhóm với SV đó
+          if (e.clientY > r.top + r.height * 0.25 && e.clientY < r.bottom - r.height * 0.25 && e.clientX > r.left + 60) { join = items[i]; break; }
           if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
         }
+        d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join) x.classList.remove('is-join'); });
+        if (join) { join.classList.add('is-join'); return; }
         if (before) { if (drag.nextSibling !== before) ul.insertBefore(drag, before); }
         else if (ul.lastElementChild !== drag) ul.appendChild(drag);
       });
       ul.addEventListener('drop', function (e) { e.preventDefault(); });
     });
+    // Ghép SV a vào nhóm của SV b; b chưa có nhóm thì tạo nhóm mới "Nhóm N" cho cả 2
+    function joinGroup(a, b) {
+      var sa = byCode[a], sb = byCode[b]; if (!sa || !sb || a === b) return;
+      var g = gOf(sb) || grpNextName();
+      if (!gOf(sb) && !grpAssign(sb.tr, g)) { flashTip('GT1 đã chia nhóm cho ' + sb.name); return; }
+      if (!grpAssign(sa.tr, g)) { flashTip('GT1 đã chia nhóm cho ' + sa.name); return; }
+      // Người được kéo vào đứng ngay sau thành viên cuối của nhóm, cùng danh sách với nhóm
+      [store.list, store.order].forEach(function (arr) { var k = arr.indexOf(a); if (k >= 0) arr.splice(k, 1); });
+      var tgt = inOrder(b) ? store.list : store.order, last = tgt.indexOf(b);
+      tgt.forEach(function (c, i) { if (gOf(byCode[c]) === g) last = i; });
+      tgt.splice(last + 1, 0, a);
+      if (tgt === store.order) { var k2 = store.off.indexOf(a); if (k2 >= 0) store.off.splice(k2, 1); }
+      flashTip(sa.name + ' → ' + g);
+    }
+    function flashTip(t) {
+      var tp = d.querySelector('.pk-tip'); if (!tp.dataset.o) tp.dataset.o = tp.textContent;
+      tp.textContent = t; tp.classList.add('is-msg');
+      clearTimeout(flashTip.t); flashTip.t = setTimeout(function () { tp.textContent = tp.dataset.o; tp.classList.remove('is-msg'); }, 2500);
+    }
     function commit() {
+      if (commit.skip) { commit.skip = false; save(); render(); return; }   // vừa ghép nhóm: thứ tự đã sửa trong joinGroup
       store.list = [].map.call(ordEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
       var poolCodes = [].map.call(poolEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
       store.order = poolCodes.concat(store.order.filter(function (c) { return poolCodes.indexOf(c) < 0; }));
       save(); render();
     }
     function spin() {
-      var p = pool(); if (spinning || !p.length) return;
+      var p = units(); if (spinning || !p.length) return;
       spinning = true; chosen = null; to.disabled = true; counts();
       var win = p[rand(p.length)];
       var steps = 26 + rand(8), i = 0, k = rand(p.length);
@@ -1869,7 +1953,7 @@
         if (i >= steps) {
           card.classList.remove('is-spin');
           show(win, true); chosen = win; spinning = false;
-          store.list.push(win.code); save(); render();
+          win.m.forEach(function (s) { store.list.push(s.code); }); save(); render();
           to.disabled = false; go.textContent = 'Quay tiếp';
           var ni = ordEl.querySelector('.is-new'); if (ni) ni.scrollIntoView({ block: 'nearest' });
           return;
@@ -1890,7 +1974,7 @@
     d.addEventListener('mousedown', function (e) { if (e.target === d) close(); });
     d.querySelector('.pk-x').addEventListener('click', close);
     go.addEventListener('click', spin);
-    to.addEventListener('click', function () { if (chosen) goRow(chosen); });
+    to.addEventListener('click', function () { if (chosen) goRow(chosen.m ? chosen.m[0] : chosen); });
     d.querySelector('.pk-reset').addEventListener('click', function () { store.list = []; chosen = null; save(); render(); });
     d.querySelectorAll('[data-sel]').forEach(function (b) {
       b.addEventListener('click', function () {

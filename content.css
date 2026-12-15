@@ -1298,3 +1298,13 @@ html.e360x-on:not(#e360x) #e360x-rank .rk-no.rk-cup { font-size: 26px; line-heig
 html.e360x-on.e360x-nosug:not(#e360x) .e360x-sug { display: none !important; }
 /* GT2 nhập nhóm khác GT1: nháy đỏ, trả về nhóm GT1 */
 html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !important; box-shadow: 0 0 0 3px rgba(215,0,21,.2) !important; }
+/* Quay chọn SV: nhóm */
+#e360x-pick .pk-it.in-grp { border-left: 4px solid var(--grp-c, #7c3aed); }
+#e360x-pick .pk-it.in-grp:not(.g-bot) { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+#e360x-pick .pk-it.in-grp:not(.g-top) { border-top-left-radius: 0; border-top-right-radius: 0; }
+#e360x-pick .pk-gp { font-style: normal; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: var(--grp-c, #7c3aed); background: color-mix(in srgb, var(--grp-c, #7c3aed) 12%, #fff); white-space: nowrap; margin-left: auto; }
+#e360x-pick .pk-it.in-grp .pk-tx { flex: 1; }
+#e360x-pick .pk-it.is-join { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(124,58,237,.3); background: #f5f0ff; }
+#e360x-pick .pk-tip.is-msg { color: #7c3aed; font-weight: 600; }
+#e360x-pick .pk-card.is-grp .pk-ph { width: auto; display: inline-flex; gap: 8px; background: none; }
+#e360x-pick .pk-card.is-grp .pk-ph img { width: 150px; height: 190px; border-radius: 18px; background: #ececf0; }
