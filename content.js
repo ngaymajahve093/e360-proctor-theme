@@ -1918,8 +1918,14 @@
         var its = ul.querySelectorAll('.pk-it');
         its.forEach(function (li, i) {
           var g = li.dataset.g; if (!g) return;
-          li.classList.toggle('g-top', !(its[i - 1] && its[i - 1].dataset.g === g));
+          var top = !(its[i - 1] && its[i - 1].dataset.g === g);
+          li.classList.toggle('g-top', top);
           li.classList.toggle('g-bot', !(its[i + 1] && its[i + 1].dataset.g === g));
+          if (top && its[i + 1] && its[i + 1].dataset.g === g) {   // nhóm từ 2 người: nút kéo cả nhóm
+            var gh = document.createElement('span'); gh.className = 'pk-gh'; gh.textContent = '⇅'; gh.title = 'Kéo cả ' + g + ' để xếp thứ tự';
+            li.insertBefore(gh, li.firstChild);
+            gh.addEventListener('mousedown', function () { li.draggable = true; li.dataset.gdrag = '1'; });
+          }
         });
       });
       counts();
@@ -1927,14 +1933,22 @@
     // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
     var drag = null;
     function bindDrag(li, handle) {
-      handle.addEventListener('mousedown', function () { li.draggable = true; });
+      handle.addEventListener('mousedown', function () { li.draggable = true; delete li.dataset.gdrag; });
       li.addEventListener('dragstart', function (e) {
         drag = li; li.classList.add('is-drag');
+        if (li.dataset.gdrag) d.querySelectorAll('.pk-it[data-g="' + li.dataset.g.replace(/"/g, '\\"') + '"]').forEach(function (x) { x.classList.add('is-drag', 'is-gdrag'); });
         e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.c); } catch (x) {}
       });
       li.addEventListener('dragend', function () {
         li.draggable = false; li.classList.remove('is-drag');
         if (!drag) return; drag = null;
+        if (li.dataset.gdrag) {   // kéo cả nhóm: các thành viên còn lại theo ngay sau người đầu
+          delete li.dataset.gdrag;
+          var after = li;
+          d.querySelectorAll('.pk-it.is-gdrag').forEach(function (x) { x.classList.remove('is-drag', 'is-gdrag'); if (x !== li) { after.parentNode.insertBefore(x, after.nextSibling); after = x; } });
+          d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
+          commit(); return;
+        }
         var jt = d.querySelector('.pk-it.is-join');
         if (jt) { jt.classList.remove('is-join'); commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
         commit();
@@ -1948,7 +1962,8 @@
         for (var i = 0; i < items.length; i++) {
           var r = items[i].getBoundingClientRect();
           // Thả vào giữa 1 SV (và lệch sang phải phần tay kéo) -> ghép nhóm với SV đó
-          if (e.clientY > r.top + r.height * 0.25 && e.clientY < r.bottom - r.height * 0.25 && e.clientX > r.left + 60) { join = items[i]; break; }
+          if (items[i].classList.contains('is-gdrag')) continue;
+          if (!drag.dataset.gdrag && e.clientY > r.top + r.height * 0.25 && e.clientY < r.bottom - r.height * 0.25 && e.clientX > r.left + 60) { join = items[i]; break; }
           if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
         }
         d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join) x.classList.remove('is-join'); });

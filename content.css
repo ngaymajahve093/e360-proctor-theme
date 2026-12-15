@@ -1325,3 +1325,5 @@ html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !imp
 #e360x-pick .pk-asm.is-na { color: #8e8e93; background: #f2f2f5; }
 #e360x-pick .pk-sg { color: #8e8e93; background: #f2f2f5; }
 #e360x-pick .pk-sg.is-ok { color: #7d3cf0; background: #f1eaff; }
+#e360x-pick .pk-gh { flex: none; cursor: grab; font-size: 13px; font-weight: 700; color: #fff; background: var(--grp-c, #7c3aed); border-radius: 6px; padding: 1px 5px; margin-left: -4px; }
+#e360x-pick .pk-it.in-grp:not(.g-top) { padding-left: 34px; }
