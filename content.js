@@ -931,6 +931,7 @@
     function add(g) { g = (g || '').trim(); var k = g.toLowerCase(); if (g && !seen[k]) { seen[k] = 1; out.push(g); } }
     document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { add(tr.dataset.e360xGrp); });
     var m = grpLoad(); Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; }).forEach(function (c) { add(m[c].g); });
+    for (var n = 1; n <= 10; n++) add('Nhóm ' + n);   // gợi ý sẵn Nhóm 1 … Nhóm 10
     out.sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
     var key = out.join('\n'); if (dl.dataset.k === key) return; dl.dataset.k = key;
     dl.innerHTML = ''; out.forEach(function (g) { var o = document.createElement('option'); o.value = g; dl.appendChild(o); });
