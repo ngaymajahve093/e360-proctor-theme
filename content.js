@@ -939,6 +939,22 @@
     grpPaint(tr, g);
     grpSchedule();
   }
+  // Nhóm đọc từ ô nhận xét đã lưu trên hệ thống (GT kia đặt) -> áp vào ô Nhóm của dòng
+  function grpFromNote(tr, g) {
+    var code = grpCode(tr); if (!code) return;
+    var inp = tr.querySelector('input.e360x-grp');
+    if (inp && document.activeElement === inp) return;
+    if ((tr.dataset.e360xGrp || '') === g && (!inp || inp.value === g)) return;
+    grpSet(code, g);
+    if (inp) { inp.value = g; grpPaint(tr, g); grpSchedule(true); }
+  }
+  // Đổi nhóm -> ghi lại dòng "Nhóm: ..." vào ô nhận xét; save=true thì bấm Lưu của dòng đó
+  function grpToNote(tr, save) {
+    var w = tr.querySelector('.e360x-pn'); if (!w) return;
+    var orig = w.previousElementSibling, before = orig && orig.value;
+    nsCompose(w);
+    if (save && orig && orig.value !== before) { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); }
+  }
   function grpSchedule(anim) { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(!!anim); }, 300); }
   // Điểm ASM của dòng: số > 0 là đã có điểm (N/A hoặc 0 là chưa)
   // SV đã ký: ô "Ký:" có nội dung khác N/A / chưa ký
@@ -997,7 +1013,7 @@
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp') || e.key !== 'Enter') return;
       e.preventDefault();
       var tr = t.closest('tr'), g = t.value.trim();
-      t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g);
+      t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
       t.classList.add('is-wait');
       setTimeout(function () {
         t.classList.remove('is-wait');
@@ -1006,7 +1022,7 @@
     }, true);
     document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: chỉ lưu, chưa xếp lại
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp')) return;
-      var tr = t.closest('tr'), g = t.value.trim(); grpSet(grpCode(tr), g); grpPaint(tr, g);
+      var tr = t.closest('tr'), g = t.value.trim(); grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, false);
     }, true);
   }
 
@@ -1211,10 +1227,18 @@
   function nsLines(t) {
     return String(t || '').split(/\r?\n/).map(function (l) { return l.trim().replace(/\s+/g, ' '); }).filter(Boolean);
   }
+  // Nhóm SV lưu ở dòng đầu ô nhận xét ("Nhóm: Nhóm 1") để 2 giám thị cùng thấy
+  var NS_GRP_RE = /^Nh[oó]m\s*:\s*(.*)$/i;
+  function nsGrpOf(v) {
+    var ls = nsLines(v);
+    for (var i = 0; i < ls.length; i++) { var m = ls[i].replace(/^['‘’`"]+\s*/, '').match(NS_GRP_RE); if (m) return m[1].trim().slice(0, 12); }
+    return null;
+  }
   function nsParse(v) {
     var r = { pos: [], neg: [] };
     nsLines(v).forEach(function (l) {
       l = l.replace(/^['‘’`"]+\s*/, '');   // bỏ dấu nháy thừa đầu dòng (vd "'+ ...")
+      if (NS_GRP_RE.test(l)) return;   // dòng "Nhóm: ..." là tên nhóm, không phải nhận xét
       var m = l.match(/^([+\-–−])(\d+(?:[.,]\d+)?)?\s*(.*)$/);
       var k = 'pos', p = 1, t = l;
       if (m) { k = m[1] === '+' ? 'pos' : 'neg'; p = m[2] ? nsNum(m[2]) : 1; t = m[3].trim(); }
@@ -1269,6 +1293,8 @@
     if (orig.dataset.e360xPn) return orig.parentNode.querySelector('.e360x-pn');
     orig.dataset.e360xPn = '1';
     orig.classList.add('e360x-pn-orig');
+    var g0 = nsGrpOf(orig.value), tr0 = orig.closest('tr');
+    if (g0 !== null && tr0) grpFromNote(tr0, g0);
     var w = document.createElement('div'); w.className = 'e360x-pn';
     var r = nsParse(orig.value);
     var sync = document.createElement('button'); sync.type = 'button'; sync.className = 'e360x-pn-sync'; sync.hidden = true;
@@ -1296,7 +1322,8 @@
   function nsCompose(w) {
     var orig = w.previousElementSibling;
     if (!orig || !orig.classList.contains('e360x-pn-orig')) return;
-    var lines = [];
+    var lines = [], trc = orig.closest('tr'), gc = trc && (trc.dataset.e360xGrp || '').trim();
+    if (gc) lines.push('Nhóm: ' + gc);
     [['pos', '+'], ['neg', '-']].forEach(function (x) {
       nsItems(w.querySelector('.e360x-pn-col[data-k=' + x[0] + ']')).forEach(function (it) {
         lines.push(x[1] + (it.p !== 1 ? nsFmt(it.p) : '') + ' ' + it.t);
