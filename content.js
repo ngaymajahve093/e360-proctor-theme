@@ -896,15 +896,31 @@
   // Lưu trong máy (theo mã SV, giữ 7 ngày), không gửi lên hệ thống.
   var GRP_KEY = 'e360x-groups', grpTimer = 0;
   function grpCode(tr) { var m = ((tr.children[2] && tr.children[2].textContent) || '').match(/[A-Za-z]{2}\d{3,}/); return m ? m[0].toUpperCase() : ''; }
-  function grpLoad() {
+  // Nhóm riêng theo lớp + môn: không mang nhóm của lớp/môn này sang lớp/môn khác
+  function grpScope() {
+    if (grpScope.v) return grpScope.v;
+    var info = document.querySelector('.checkin-window-info');
+    var m = info ? (info.textContent.split('|')[0] || '').replace(/\s+/g, '').split('.') : [];
+    var cls = m.length >= 4 ? m[1] : (m[0] || location.search);
+    var td = document.querySelector('#checkInTable > tbody > tr > td:nth-child(5)');
+    var mon = td ? (td.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (!cls || !mon) return cls + '|?';   // chưa đủ thông tin: chưa ghi nhớ
+    return (grpScope.v = (cls + '|' + mon).toUpperCase());
+  }
+  function grpAll() {
     var m = {}; try { m = JSON.parse(localStorage.getItem(GRP_KEY) || '{}'); } catch (e) {}
     var now = Date.now(), out = {};
-    Object.keys(m).forEach(function (c) { if (m[c] && m[c].g && now - (m[c].t || 0) < 7 * 864e5) out[c] = m[c]; });
+    Object.keys(m).forEach(function (k) { if (k.indexOf('#') > 0 && m[k] && m[k].g && now - (m[k].t || 0) < 7 * 864e5) out[k] = m[k]; });
+    return out;
+  }
+  function grpLoad() {
+    var all = grpAll(), pre = grpScope() + '#', out = {};
+    Object.keys(all).forEach(function (k) { if (k.indexOf(pre) === 0) out[k.slice(pre.length)] = all[k]; });
     return out;
   }
   function grpSet(code, g) {
-    var m = grpLoad();
-    if (g) m[code] = { g: g, t: Date.now() }; else delete m[code];
+    var m = grpAll(), k = grpScope() + '#' + code;
+    if (g) m[k] = { g: g, t: Date.now() }; else delete m[k];
     try { localStorage.setItem(GRP_KEY, JSON.stringify(m)); } catch (e) {}
   }
   // Danh sách gợi ý tên nhóm: các nhóm đang có trên trang + đã nhập gần đây
