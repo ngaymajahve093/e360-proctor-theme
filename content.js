@@ -314,7 +314,10 @@
           ts.title = 'Điểm danh lúc ' + raw;
           if (tm) ts.textContent = tm[0];
           var attTd = tr.children[7];
-          if (attTd) attTd.insertBefore(ts, attTd.firstChild);
+          if (attTd) {
+            attTd.querySelectorAll('.e360x-ts').forEach(function (o) { o.remove(); });   // ô ghi chú vừa vẽ lại: thay giờ cũ
+            attTd.insertBefore(ts, attTd.firstChild);
+          }
         }
       }
       tr.querySelectorAll('span[id^="saveCheck"]').forEach(saveMark);

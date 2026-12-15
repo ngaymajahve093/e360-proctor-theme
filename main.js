@@ -40,10 +40,24 @@
           if (sig(old) === sig(d)) return;
           // giữ link ảnh cũ để không tải lại ảnh
           Object.keys(d).forEach(function (k) { if (VOL.test(k) && old[k] != null) d[k] = old[k]; });
-          r.data(d);   // chỉ vẽ lại ô của dòng này, không vẽ lại cả bảng
+          patchRow(dt, s, r, d);
         });
         $('.divProcessing').hide();
       }).fail(function () { orig(); });
+    }
+    // Chỉ thay nội dung những ô có kết quả hiển thị khác (ảnh, nút, nhận xét ở ô khác giữ nguyên -> không chớp)
+    function patchRow(dt, s, r, d) {
+      var idx = r.index(), ao = s.aoData[idx], tr = r.node();
+      if (!ao || !tr) return r.data(d);
+      var n = s.aoColumns.length, before = [], i;
+      for (i = 0; i < n; i++) before.push(String(dt.cell(idx, i).render('display')));
+      ao._aData = d; ao._aSortData = null; ao._aFilterData = null; ao._sFilterRow = null;
+      for (i = 0; i < n; i++) {
+        var h = String(dt.cell(idx, i).render('display'));
+        if (h === before[i]) continue;
+        var td = dt.cell(idx, i).node(); if (td) td.innerHTML = h;
+      }
+      try { if (typeof window.syncCheckInRowBackground === 'function') window.syncCheckInRowBackground(tr, d); } catch (e) {}
     }
     window.RefreshData = function () {
       try { soft(); } catch (e) { orig(); }
