@@ -968,9 +968,21 @@
   // Gán nhóm cho 1 dòng SV từ chỗ khác (hộp Quay chọn SV): như nhập ở ô Nhóm, tự lưu để đồng bộ
   function grpAssign(tr, g) {
     var lk = grpLock(tr); if (lk !== null && lk !== g) return false;
+    var old = (tr.dataset.e360xGrp || '').trim();
     var inp = tr.querySelector('input.e360x-grp'); if (inp) inp.value = g;
     grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true); grpSchedule(true);
+    if (old && old !== g) grpPrune(old);
     return true;
+  }
+  // Nhóm chỉ còn 1 người -> bỏ nhóm của người đó (lưu để đồng bộ)
+  function grpPrune(g) {
+    var m = [].filter.call(document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]'), function (tr) { return (tr.dataset.e360xGrp || '').trim() === g; });
+    if (m.length === 1) grpAssign(m[0], '');
+  }
+  function grpPruneAll() {
+    var cnt = {};
+    document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { var g = (tr.dataset.e360xGrp || '').trim(); if (g) cnt[g] = (cnt[g] || 0) + 1; });
+    Object.keys(cnt).forEach(function (g) { if (cnt[g] === 1) grpPrune(g); });
   }
   // Tên nhóm mới: "Nhóm N" với N nhỏ nhất chưa dùng trong lớp
   function grpNextName() {
@@ -1049,7 +1061,9 @@
       e.preventDefault();
       var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
       if (lk !== null && lk !== g) { t.value = lk; t.title = 'GT1 đã chia nhóm cho SV này: ' + (lk || '(không nhóm)'); t.classList.add('is-locked'); setTimeout(function () { t.classList.remove('is-locked'); }, 1500); return; }
+      var old0 = (tr.dataset.e360xGrp || '').trim();
       t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
+      if (old0 && old0 !== g) grpPrune(old0);
       t.classList.add('is-wait');
       setTimeout(function () {
         t.classList.remove('is-wait');
@@ -1060,7 +1074,9 @@
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp')) return;
       var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
       if (lk !== null && lk !== g) { t.value = lk; return; }
-      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);   // rời ô / chọn từ danh sách: cũng tự lưu để đồng bộ
+      var old1 = (tr.dataset.e360xGrp || '').trim();
+      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
+      if (old1 && old1 !== g) grpPrune(old1);   // rời ô / chọn từ danh sách: cũng tự lưu để đồng bộ
     }, true);
   }
 
@@ -1734,6 +1750,7 @@
   function rand(n) { var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
   function openPicker() {
     if (document.getElementById('e360x-pick')) return;
+    grpPruneAll();   // người đứng 1 mình trong nhóm: bỏ nhóm
     var all = pickStudents(), byCode = {};
     all.forEach(function (s) { byCode[s.code] = s; });
     var sig = all.slice(0, 3).map(function (s) { return s.code; }).join(',');

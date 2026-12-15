@@ -18,11 +18,12 @@
       Object.keys(d || {}).sort().forEach(function (k) { if (!VOL.test(k)) o[k] = d[k]; });
       return JSON.stringify(o);
     }
-    function soft() {
+    function soft(silent) {
+      var fb = silent ? function () {} : orig;   // tự làm mới ngầm: lệch dữ liệu thì bỏ qua, không tải lại cả bảng
       var dt = $('#checkInTable').DataTable();
       var s = dt.settings()[0], aj = s && s.ajax;
       var params = dt.ajax.params && dt.ajax.params();
-      if (!aj || !aj.url || !params) return orig();
+      if (!aj || !aj.url || !params) return fb();
       var token = $('input[name="__RequestVerificationToken"]', $('#__AjaxAntiForgeryForm')).val();
       var f1 = document.getElementById('CheckInOutFilter'), f2 = document.getElementById('CheckInStatus');
       var data = $.extend({}, params, {
@@ -30,10 +31,10 @@
       });
       $.ajax({ type: 'POST', url: aj.url, data: data, dataType: 'json' }).done(function (json) {
         var list = json && json.data;
-        if (!Array.isArray(list)) return orig();
+        if (!Array.isArray(list)) return fb();
         var rows = dt.rows(), cur = {};
         rows.every(function () { var d = this.data(); if (d) cur[d.ID] = this; });
-        if (list.length !== rows.count() || list.some(function (d) { return !cur[d.ID]; })) return orig();
+        if (list.length !== rows.count() || list.some(function (d) { return !cur[d.ID]; })) return fb();
         try { if (typeof window.updateCheckInMeta === 'function') window.updateCheckInMeta(json); } catch (e) {}
         list.forEach(function (d) {
           var r = cur[d.ID], old = r.data();
@@ -42,8 +43,8 @@
           Object.keys(d).forEach(function (k) { if (VOL.test(k) && old[k] != null) d[k] = old[k]; });
           patchRow(dt, s, r, d);
         });
-        $('.divProcessing').hide();
-      }).fail(function () { orig(); });
+        if (!silent) $('.divProcessing').hide();
+      }).fail(function () { fb(); });
     }
     // Chỉ thay nội dung những ô có kết quả hiển thị khác (ảnh, nút, nhận xét ở ô khác giữ nguyên -> không chớp)
     function patchRow(dt, s, r, d) {
@@ -63,6 +64,16 @@
       try { soft(); } catch (e) { orig(); }
     };
     window.RefreshData.e360x = true;
+
+    // Tự cập nhật ngầm mỗi 15 giây (chỉ đọc): nhóm, nhận xét, điểm... GT kia vừa lưu hiện ra mà không cần F5.
+    // Bỏ qua khi tab ẩn, tiện ích tắt, đang gõ, đang mở hộp thoại/panel hoặc đang kéo thả.
+    setInterval(function () {
+      var root = document.documentElement, a = document.activeElement;
+      if (document.hidden || !root.classList.contains('e360x-on')) return;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'checkbox') return;
+      if (document.querySelector('.modal.in, #e360x-panel.is-open, .pk-it.is-drag, .divProcessing:not([style*="none"])')) return;
+      try { soft(true); } catch (e) {}
+    }, 15000);
 
     // Dãy số máy: trang xóa và dựng lại toàn bộ (html) mỗi lần làm mới -> ô số chớp trắng.
     // Ở đây: lấy HTML trang định dựng, so với ô hiện có, chỉ đổi thuộc tính/nội dung ô nào khác (giữ lớp e360x-* của tiện ích).
