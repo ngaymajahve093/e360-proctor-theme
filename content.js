@@ -1872,11 +1872,10 @@
       t.innerHTML = '<span class="a"></span><span class="b"></span>';
       t.firstChild.textContent = s.name;
       t.lastChild.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
-      var ex = document.createElement('span'); ex.className = 'pk-ex';
-      var ea = document.createElement('em'); ea.className = 'pk-asm' + (s.scored ? '' : ' is-na'); ea.textContent = 'ASM ' + (s.scored ? (Math.round(s.asm * 10) / 10) : 'N/A');
-      var es = document.createElement('em'); es.className = 'pk-sg' + (s.signed ? ' is-ok' : ''); es.textContent = s.signed ? 'Đã ký' : 'Chưa ký';
-      ex.appendChild(ea); ex.appendChild(es); t.lastChild.appendChild(ex);
       li.appendChild(t);
+      // Điểm ASM: chữ thường, giữa dòng (trạng thái ký đã có ở ô tròn)
+      var ea = document.createElement('span'); ea.className = 'pk-asm' + (s.scored ? '' : ' is-na'); ea.textContent = 'ASM ' + (s.scored ? (Math.round(s.asm * 10) / 10) : 'N/A');
+      li.appendChild(ea);
       var gn = gOf(s);
       if (gn) {
         var gp = document.createElement('i'); gp.className = 'pk-gp'; gp.textContent = gn;
