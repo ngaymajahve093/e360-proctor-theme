@@ -1875,7 +1875,7 @@
       t.lastChild.textContent = (s.pc ? 'Máy ' + s.pc + ' · ' : '') + s.code;
       li.appendChild(t);
       // Điểm ASM: chữ thường, giữa dòng (trạng thái ký đã có ở ô tròn)
-      var ea = document.createElement('span'); ea.className = 'pk-asm' + (s.scored ? '' : ' is-na'); ea.textContent = 'ASM ' + (s.scored ? (Math.round(s.asm * 10) / 10) : 'N/A');
+      var ea = document.createElement('span'); ea.className = 'pk-asm' + (s.scored ? '' : ' is-na'); ea.textContent = s.scored ? String(Math.round(s.asm * 10) / 10) : 'N/A'; ea.title = 'Điểm ASM';
       li.appendChild(ea);
       var gn = gOf(s);
       if (gn) {

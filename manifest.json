@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Giao diện gọn cho trang coi thi e360 (không chính thức)",
-  "version": "1.53.3",
+  "version": "1.53.4",
   "description": "Tiện ích không chính thức: làm gọn giao diện trang coi thi e360, thêm bảng nhập điểm trượt và phím tắt. Không thu thập dữ liệu.",
   "icons": {
     "16": "icon16.png",
