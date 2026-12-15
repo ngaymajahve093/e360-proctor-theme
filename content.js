@@ -1043,11 +1043,11 @@
         grpApply(true);   // chỉ các dòng trượt, màn hình giữ nguyên vị trí
       }, 1000);
     }, true);
-    document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: chỉ lưu, chưa xếp lại
+    document.addEventListener('change', function (e) {   // rời ô không nhấn Enter: lưu + đồng bộ, chưa xếp lại
       var t = e.target; if (!t.classList || !t.classList.contains('e360x-grp')) return;
       var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
       if (lk !== null && lk !== g) { t.value = lk; return; }
-      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, false);
+      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);   // rời ô / chọn từ danh sách: cũng tự lưu để đồng bộ
     }, true);
   }
 
