@@ -33,7 +33,7 @@ async function check(force) {
 let gtTab = 0, gtBusy = null;
 async function gtFetch() {
   const now = Date.now(), st = await chrome.storage.local.get(['e360x-gt-try', 'e360x-gt-tab']);
-  if (now - (st['e360x-gt-try'] || 0) < 20 * 60e3) return { ok: false, skip: true };
+  if (now - (st['e360x-gt-try'] || 0) < 60e3) return { ok: false, skip: true };
   await chrome.storage.local.set({ 'e360x-gt-try': now });
   let why = '';
   try {
@@ -43,7 +43,7 @@ async function gtFetch() {
     why = 'fetch ' + r.status + ' ' + r.url.split('?')[0];
   } catch (e) { why = String(e.message || e); }
   await chrome.storage.local.set({ 'e360x-gt-err': why + ' @' + new Date().toISOString() });
-  if (now - (st['e360x-gt-tab'] || 0) < 12 * 3600e3) return { ok: false, error: why };
+  if (now - (st['e360x-gt-tab'] || 0) < 30 * 60e3) return { ok: false, error: why };
   const open = await chrome.tabs.query({ url: 'https://gv.poly.edu.vn/*' }).catch(() => []);
   if (open.length) return { ok: false, error: why };
   await chrome.storage.local.set({ 'e360x-gt-tab': now });
@@ -73,8 +73,8 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (msg && msg.type === 'e360x-gt') {
     // Lấy trang Bảng điều khiển GV (bảng "Lịch thi 7 ngày tới") bằng phiên đăng nhập sẵn có; không đăng nhập hộ.
-    // Hạn chế gọi GV: nhiều trang e360 cùng hỏi thì dùng chung 1 lần; mỗi 20 phút tối đa 1 lần;
-    // tab nền GV (khi lấy ngầm không được) tối đa 12 giờ/lần và không mở nếu đã có tab GV đang mở.
+    // Chỉ gọi khi mở trang Xem lịch coi thi; trùng nhau trong 1 phút thì bỏ qua;
+    // tab nền GV (khi lấy ngầm không được) tối đa 30 phút/lần và không mở nếu đã có tab GV đang mở.
     if (!gtBusy) gtBusy = gtFetch().finally(() => { gtBusy = null; });
     gtBusy.then(reply, (e) => reply({ ok: false, error: String(e && e.message || e) }));
     return true;

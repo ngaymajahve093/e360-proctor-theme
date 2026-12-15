@@ -714,7 +714,9 @@
     if (window.top !== window || !window.chrome || !chrome.storage) return;
     chrome.storage.local.get(GT_KEY, function (r) {
       GT = (r && r[GT_KEY]) || null; gtRun();
-      if (GT && GT.v === 2 && Date.now() - GT.ts < 12 * 3600e3) return;   // lịch 7 ngày: 12 giờ lấy lại 1 lần là đủ
+      // Chỉ vào GV lấy lịch khi mở trang "Xem lịch coi thi" (hoặc chưa có dữ liệu nào); trang khác dùng dữ liệu đã lưu
+      var onSched = /\/Proctor\/Schedule/i.test(location.pathname);
+      if (!onSched && GT && GT.v === 2) return;
       GT_ST = 'loading';
       sendBg({ type: 'e360x-gt' }).then(function (res) {
         var n = res && res.html ? gtParse(new DOMParser().parseFromString(res.html, 'text/html')) : null;
