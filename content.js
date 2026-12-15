@@ -980,9 +980,7 @@
   }
   // Mình là GT2 và GT1 đã chia nhóm SV này (lưu trên hệ thống) -> trả về nhóm của GT1, ngược lại null
   function grpLock(tr) {
-    if (grpRole() === 1) return null;
-    var o = tr.querySelector('textarea.e360x-pn-orig'), sv = o && o.dataset.e360xGl ? JSON.parse(o.dataset.e360xGl) : null;
-    return sv && sv.r === 1 ? sv.g : null;
+    return null;   // không khoá: 2 giám thị đều sửa được
   }
   // Đổi nhóm -> ghi lại dòng "Nhóm: ..." vào ô nhận xét; save=true thì bấm Lưu của dòng đó
   function grpToNote(tr, save) {
@@ -1286,8 +1284,7 @@
     return m ? (grpRole.v = +m[1]) : 0;
   }
   function nsGrpLine(orig, mine) {
-    var sv = orig.dataset.e360xGl ? JSON.parse(orig.dataset.e360xGl) : null, me = grpRole() || 2;
-    if (me === 2 && sv && sv.r === 1) return sv.g ? 'Nhóm: ' + sv.g + ' | GT1' : '';   // GT2 không ghi đè nhóm của GT1
+    var me = grpRole() || 2;   // 2 giám thị đều sửa được: ai lưu sau thì nhóm đó được dùng
     return mine ? 'Nhóm: ' + mine + ' | GT' + me : '';
   }
   function nsParse(v) {
@@ -1352,9 +1349,7 @@
     var g0 = nsGrpOf(orig.value), tr0 = orig.closest('tr');
     if (g0) orig.dataset.e360xGl = JSON.stringify(g0);
     if (g0 && tr0) {
-      // Nhóm GT1 đặt: luôn theo. Nhóm GT2 đặt: GT1 đã tự chia cho SV này thì giữ của GT1
-      var own = grpRole() === 1 && g0.r !== 1 && grpLoad()[grpCode(tr0)];
-      if (!own) grpFromNote(tr0, g0.g);
+      grpFromNote(tr0, g0.g);   // nhóm đã lưu trên hệ thống (lần lưu mới nhất của 1 trong 2 GT) luôn được dùng
     }
     var w = document.createElement('div'); w.className = 'e360x-pn';
     var r = nsParse(orig.value);
