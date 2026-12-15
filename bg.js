@@ -30,7 +30,29 @@ async function check(force) {
   return { current: cur, latest: latest || cur, hasUpdate: !!latest && newer(latest, cur), notes, zip: ZIP, page: PAGE };
 }
 
-let gtTab = 0;
+let gtTab = 0, gtBusy = null;
+async function gtFetch() {
+  const now = Date.now(), st = await chrome.storage.local.get(['e360x-gt-try', 'e360x-gt-tab']);
+  if (now - (st['e360x-gt-try'] || 0) < 20 * 60e3) return { ok: false, skip: true };
+  await chrome.storage.local.set({ 'e360x-gt-try': now });
+  let why = '';
+  try {
+    const r = await fetch('https://gv.poly.edu.vn/admin', { credentials: 'include', cache: 'no-store' });
+    const html = await r.text();
+    if (/Giám thị 2/.test(html)) return { ok: true, html };
+    why = 'fetch ' + r.status + ' ' + r.url.split('?')[0];
+  } catch (e) { why = String(e.message || e); }
+  await chrome.storage.local.set({ 'e360x-gt-err': why + ' @' + new Date().toISOString() });
+  if (now - (st['e360x-gt-tab'] || 0) < 12 * 3600e3) return { ok: false, error: why };
+  const open = await chrome.tabs.query({ url: 'https://gv.poly.edu.vn/*' }).catch(() => []);
+  if (open.length) return { ok: false, error: why };
+  await chrome.storage.local.set({ 'e360x-gt-tab': now });
+  const tab = await chrome.tabs.create({ url: 'https://gv.poly.edu.vn/admin', active: false }).catch(() => null);
+  if (!tab) return { ok: false, error: why };
+  gtTab = tab.id;
+  setTimeout(() => { if (gtTab === tab.id) { chrome.tabs.remove(tab.id, () => void chrome.runtime.lastError); gtTab = 0; } }, 40000);
+  return { ok: false, opened: true, error: why };
+}
 api.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg && msg.type === 'e360x-check') {
     check(!!msg.force).then(reply, (e) => reply({ error: String(e.message || e), current: api.runtime.getManifest().version, zip: ZIP, page: PAGE }));
@@ -50,19 +72,11 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg && msg.type === 'e360x-gt') {
-    // Lấy trang Bảng điều khiển GV (bảng "Lịch thi 7 ngày tới") bằng phiên đăng nhập sẵn có; không đăng nhập hộ
-    // Không lấy được (Cloudflare/hết phiên) thì mở tab nền GV: gv.js đọc bảng, lưu, rồi tab tự đóng
-    const viaTab = (why) => {
-      chrome.storage.local.set({ 'e360x-gt-err': why + ' @' + new Date().toISOString() });
-      chrome.tabs.create({ url: 'https://gv.poly.edu.vn/admin', active: false }, (tab) => {
-        if (!tab) return reply({ ok: false, error: why });
-        gtTab = tab.id; setTimeout(() => { if (gtTab === tab.id) { chrome.tabs.remove(tab.id, () => void chrome.runtime.lastError); gtTab = 0; } }, 40000);
-        reply({ ok: false, opened: true, error: why });
-      });
-    };
-    fetch('https://gv.poly.edu.vn/admin', { credentials: 'include', cache: 'no-store' })
-      .then((r) => r.text().then((html) => /Giám thị 2/.test(html) ? reply({ ok: true, html }) : viaTab('fetch ' + r.status + ' ' + r.url.split('?')[0])))
-      .catch((e) => viaTab(String(e.message || e)));
+    // Lấy trang Bảng điều khiển GV (bảng "Lịch thi 7 ngày tới") bằng phiên đăng nhập sẵn có; không đăng nhập hộ.
+    // Hạn chế gọi GV: nhiều trang e360 cùng hỏi thì dùng chung 1 lần; mỗi 20 phút tối đa 1 lần;
+    // tab nền GV (khi lấy ngầm không được) tối đa 12 giờ/lần và không mở nếu đã có tab GV đang mở.
+    if (!gtBusy) gtBusy = gtFetch().finally(() => { gtBusy = null; });
+    gtBusy.then(reply, (e) => reply({ ok: false, error: String(e && e.message || e) }));
     return true;
   }
   if (msg && msg.type === 'e360x-gt-done') {

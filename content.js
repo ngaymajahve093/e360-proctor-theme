@@ -714,13 +714,13 @@
     if (window.top !== window || !window.chrome || !chrome.storage) return;
     chrome.storage.local.get(GT_KEY, function (r) {
       GT = (r && r[GT_KEY]) || null; gtRun();
-      if (GT && GT.v === 2 && Date.now() - GT.ts < 4 * 3600e3) return;
+      if (GT && GT.v === 2 && Date.now() - GT.ts < 12 * 3600e3) return;   // lịch 7 ngày: 12 giờ lấy lại 1 lần là đủ
       GT_ST = 'loading';
       sendBg({ type: 'e360x-gt' }).then(function (res) {
         var n = res && res.html ? gtParse(new DOMParser().parseFromString(res.html, 'text/html')) : null;
         if (n) { gtSave(n); GT_ST = ''; }
         else if (res && res.opened) setTimeout(function () { if (GT_ST === 'loading') { GT_ST = 'login'; gtRun(); } }, 42000);   // tab nền GV đang đọc
-        else GT_ST = 'login';
+        else GT_ST = GT ? '' : 'login';   // vừa thử gần đây (bỏ qua) mà đã có dữ liệu cũ thì dùng dữ liệu cũ
         gtRun();
       });
     });
