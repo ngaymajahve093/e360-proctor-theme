@@ -2481,6 +2481,21 @@
     if (o.textContent !== t) o.textContent = t;
     if (o.disabled !== (afBusy || !n)) o.disabled = afBusy || !n;
   }
+  // Chia điểm tròn cho từng cột sao cho trung bình có trọng số = đúng v (hoặc gần nhất): mỗi cột là floor(v) hoặc ceil(v)
+  function afSplit(v, ws) {
+    var n = ws.length, lo = Math.floor(v + 1e-9), hi = Math.ceil(v - 1e-9), tot = ws.reduce(function (a, b) { return a + b; }, 0);
+    if (!tot) { ws = ws.map(function () { return 1; }); tot = n; }
+    if (lo === hi || n > 16) return ws.map(function () { return Math.round(v); });
+    var best = null, bm = 0;
+    for (var m = 0; m < (1 << n); m++) {
+      var sum = 0, dev = 0;
+      for (var i = 0; i < n; i++) { var up = (m >> i) & 1; sum += (up ? hi : lo) * ws[i]; dev += up ? 0 : 0; }
+      var err = Math.abs(sum / tot - v);
+      // hoà: ưu tiên cột đầu cao hơn (m có bit thấp bật)
+      if (best === null || err < best - 1e-9) { best = err; bm = m; }
+    }
+    return ws.map(function (_, i) { return ((bm >> i) & 1) ? hi : lo; });
+  }
   // Điền + lưu 1 SV trong iframe ẩn; resolve true/false
   function afOne(job) {
     return new Promise(function (res) {
@@ -2493,8 +2508,9 @@
         var ins = [].filter.call(d.querySelectorAll('.score-input'), function (x) { return !x.disabled && !x.readOnly; });
         var save = d.querySelector('[onclick*="SaveAllScore"]');
         if (!ins.length || !save) return end(false);
-        ins.forEach(function (x) {
-          x.value = String(job.v);
+        var vals = afSplit(job.v, ins.map(function (x) { return parseFloat(x.getAttribute('data-weight')) || 0; }));
+        ins.forEach(function (x, k) {
+          x.value = String(vals[k]);
           ['input', 'keyup', 'change'].forEach(function (t) { x.dispatchEvent(new f.contentWindow.Event(t, { bubbles: true })); });
         });
         if (d.activeElement && d.activeElement.blur) d.activeElement.blur();
@@ -2518,7 +2534,7 @@
   function afRun() {
     if (afBusy || !amGT2()) return;
     var jobs = afTargets(); if (!jobs.length) return;
-    if (!confirm('Auto fill: điền điểm (= điểm GT1 hiện có) cho ' + jobs.length + ' sinh viên GT2 chưa nhập và LƯU lên hệ thống?\nVí dụ: ' + jobs[0].v.toFixed(1) + ' điểm cho mọi cột điểm.')) return;
+    if (!confirm('Auto fill: điền điểm (= điểm GT1 hiện có, các cột là điểm tròn) cho ' + jobs.length + ' sinh viên GT2 chưa nhập và LƯU lên hệ thống?\nVí dụ: ' + jobs[0].v.toFixed(1) + ' điểm trung bình (cột lẻ chia thành điểm tròn).')) return;
     afBusy = true; afUpdate();
     var ok = 0, bad = 0, i = 0;
     (function next() {
