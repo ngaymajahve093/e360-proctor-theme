@@ -2250,10 +2250,13 @@
       var ins = [].slice.call(document.querySelectorAll('.score-input'));
       if (ins.length < 2 || e.target !== ins[0]) return;
       var v = String(ins[0].value || '').trim(); if (!v) return;
-      ins.slice(1).forEach(function (x) {
-        if (x.disabled || x.readOnly) return;
+      var rest = ins.slice(1).filter(function (x) { return !x.disabled && !x.readOnly; });
+      var vals = rest.map(function (x) { return String(x.value || '').trim(); });
+      // các ô còn lại đồng đều (cùng 1 điểm cũ / trống / do lần chép trước) -> ghi đè; nếu đã có điểm khác nhau từng ô thì giữ nguyên
+      var f0 = vals.filter(Boolean)[0]; var uni = vals.every(function (c, i) { return !c || c === f0 || rest[i].dataset.e360xAuto === c; });
+      rest.forEach(function (x) {
         var cur = String(x.value || '').trim();
-        if (cur && x.dataset.e360xAuto !== cur) return;   // ô đã tự nhập tay: giữ nguyên
+        if (!uni && cur && x.dataset.e360xAuto !== cur) return;
         if (cur === v) return;
         x.value = v; x.dataset.e360xAuto = v;
         ['input', 'keyup', 'change'].forEach(function (t) { x.dispatchEvent(new Event(t, { bubbles: true })); });
