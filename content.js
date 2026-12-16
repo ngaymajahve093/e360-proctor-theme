@@ -2430,7 +2430,7 @@
         : v === 'ms-both' ? tr.dataset.e360xMs === 'both' : true);
       tr.classList.toggle('e360x-fhide', !ok); if (ok) n++;
     });
-    sel.title = v ? 'Đang lọc: ' + n + '/' + tot + ' SV' : 'Lọc sinh viên';
+    var st = v ? 'Đang lọc: ' + n + '/' + tot + ' SV' : 'Lọc sinh viên'; if (sel.title !== st) sel.title = st;
     sel.classList.toggle('is-on', !!v);
   }
   function setupStatusFilter() {
