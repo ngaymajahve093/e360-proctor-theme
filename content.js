@@ -2231,7 +2231,7 @@
     box.classList.toggle('e360x-haslinks', parts.length > 0);
     // Mỗi nhóm 1 "tầng": thả đường dọc từ từng thành viên xuống rồi nối ngang (kiểu ngoặc). Nhóm có khoảng chồng nhau nằm khác tầng -> không đè tên
     parts.sort(function (a, b) { return (a.p[a.p.length - 1][0] - a.p[0][0]) - (b.p[b.p.length - 1][0] - b.p[0][0]); });
-    var lv = [], GAP = 13, TOP = 9;
+    var lv = [], GAP = 12, TOP = 9, labels = [];
     parts.forEach(function (o) {
       var x0 = o.p[0][0] - 24, x1 = o.p[o.p.length - 1][0] + 24, L = 0;
       while (lv[L] && lv[L].some(function (r) { return !(x1 < r[0] || x0 > r[1]); })) L++;
@@ -2254,9 +2254,10 @@
       var t = document.createElementNS(NS, 'text');
       t.setAttribute('x', Math.round((p[bi - 1][0] + p[bi][0]) / 2)); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
       t.setAttribute('fill', o.c); t.textContent = o.g;
-      gEl.appendChild(t);
+      var tg = document.createElementNS(NS, 'g'); tg.setAttribute('data-g', o.g); tg.appendChild(t); labels.push(tg);
       svg.appendChild(gEl);
     });
+    labels.forEach(function (tg) { svg.appendChild(tg); });   // tên nhóm nằm trên cùng, không bị đường nhóm khác cắt
   }
   // ===== Ai đã nhập điểm: điểm mình nhập (trang Nhập điểm, chỉ đọc) so với điểm chung ở cột Nộp bài (= trung bình 2 GT) =====
   // N/A: chưa ai nhập · mình chưa nhập mà có điểm: GT kia đã nhập · điểm chung ≈ 1/2 điểm mình: GT kia chưa nhập · còn lại: cả 2 đã nhập
