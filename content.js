@@ -1931,11 +1931,11 @@
       counts();
     }
     // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
-    var drag = null;
+    var drag = null, joinCand = null, joinT = 0;
     function bindDrag(li, handle) {
       handle.addEventListener('mousedown', function () { li.draggable = true; delete li.dataset.gdrag; });
       li.addEventListener('dragstart', function (e) {
-        drag = li; li.classList.add('is-drag');
+        drag = li; joinCand = null; li.classList.add('is-drag');
         if (li.dataset.gdrag) d.querySelectorAll('.pk-it[data-g="' + li.dataset.g.replace(/"/g, '\\"') + '"]').forEach(function (x) { x.classList.add('is-drag', 'is-gdrag'); });
         e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.c); } catch (x) {}
       });
@@ -1970,11 +1970,14 @@
           var r = items[i].getBoundingClientRect();
           // Thả vào giữa 1 SV (và lệch sang phải phần tay kéo) -> ghép nhóm với SV đó
           if (items[i].classList.contains('is-gdrag')) continue;
-          if (!drag.dataset.gdrag && e.clientY > r.top + r.height * 0.25 && e.clientY < r.bottom - r.height * 0.25 && e.clientX > r.left + 60) { join = items[i]; break; }
+          if (!drag.dataset.gdrag && !(drag.dataset.g && items[i].dataset.g === drag.dataset.g) && e.clientY > r.top + r.height * 0.3 && e.clientY < r.bottom - r.height * 0.3 && e.clientX > r.left + 60) { join = items[i]; break; }
           if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
         }
-        d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join) x.classList.remove('is-join'); });
-        if (join) { join.classList.add('is-join'); return; }
+        // Chỉ ghép nhóm khi giữ chuột trên SV đó ~0,6 giây (lướt qua khi đang xếp thứ tự thì không ghép)
+        if (join !== joinCand) { joinCand = join; joinT = Date.now(); }
+        var joinOn = join && Date.now() - joinT > 600;
+        d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join || !joinOn) x.classList.remove('is-join'); });
+        if (join) { if (joinOn) join.classList.add('is-join'); return; }
         if (before) { if (drag.nextSibling !== before) ul.insertBefore(drag, before); }
         else if (ul.lastElementChild !== drag) ul.appendChild(drag);
       });
