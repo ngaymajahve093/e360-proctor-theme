@@ -1349,3 +1349,11 @@ html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm]::before {
   all: unset !important; display: inline !important; content: attr(data-e360x-nm) !important;
   font-size: 12.5px !important; font-weight: 700 !important; line-height: 1 !important; white-space: nowrap !important; color: inherit !important;
 }
+/* 1.57: lần tải đầu ẩn thân bảng + dãy số máy tới khi dựng xong, rồi hiện mượt */
+html.e360x-on.e360x-boot:not(#e360x) #checkInTable > tbody, html.e360x-on.e360x-boot:not(#e360x) #number-pc-container { opacity: 0 !important; }
+html.e360x-on:not(#e360x) #checkInTable > tbody, html.e360x-on:not(#e360x) #number-pc-container { transition: opacity .18s ease; }
+/* Dòng trạng thái điểm rỗng vẫn giữ chỗ 1 dòng -> dòng không cao/thấp khi đổi */
+html.e360x-on:not(#e360x) .e360x-ms:empty { visibility: hidden; }
+html.e360x-on:not(#e360x) .e360x-ms:empty::before { content: "\200b"; }
+/* Số trong bảng điểm danh cùng bề rộng -> N/A/8.50 không đẩy chữ */
+html.e360x-on:not(#e360x) #checkInTable [id^="scoreWrap_"], html.e360x-on:not(#e360x) #checkInTable [id^="signWrap_"] { font-variant-numeric: tabular-nums; }

@@ -56,9 +56,50 @@
       for (i = 0; i < n; i++) {
         var h = String(dt.cell(idx, i).render('display'));
         if (h === before[i]) continue;
-        var td = dt.cell(idx, i).node(); if (td) td.innerHTML = h;
+        var td = dt.cell(idx, i).node(); if (td && !patchCell(td, before[i], h)) td.innerHTML = h;
       }
       try { if (typeof window.syncCheckInRowBackground === 'function') window.syncCheckInRowBackground(tr, d); } catch (e) {}
+    }
+    // Ô chỉ khác ở phần có id (ký, điểm, ghi chú, lựa chọn...): sửa đúng phần đó tại chỗ,
+    // giữ nguyên phần tiện ích đã trang trí (ảnh, ô nhóm, khen/chê) -> không dựng lại cả ô.
+    function frag(h) { var d = document.createElement('div'); d.innerHTML = h; return d; }
+    function idEls(root) {   // phần tử có id ngoài cùng (không nằm trong phần tử có id khác)
+      return [].filter.call(root.querySelectorAll('[id]'), function (e) { var p = e.parentElement; while (p && p !== root) { if (p.id) return false; p = p.parentElement; } return true; });
+    }
+    function patchCell(td, oldH, newH) {
+      if (!td.querySelector('[class*="e360x"]')) return false;   // ô chưa trang trí: thay cả ô như cũ
+      var a = frag(oldH), b = frag(newH), ea = idEls(a), eb = idEls(b);
+      if (ea.length !== eb.length || !eb.length) return false;
+      var pairs = [];
+      for (var k = 0; k < eb.length; k++) {
+        if (ea[k].id !== eb[k].id || ea[k].tagName !== eb[k].tagName) return false;
+        if (ea[k].outerHTML === eb[k].outerHTML) continue;
+        if (eb[k].tagName === 'TEXTAREA' || eb[k].querySelector('textarea')) return false;   // ô nhận xét đổi: để dựng lại (khen/chê đọc lại từ đầu)
+        var live = td.querySelector('#' + CSS.escape(eb[k].id));
+        if (!live || live.tagName !== eb[k].tagName) return false;
+        pairs.push([live, eb[k]]);
+      }
+      // phần còn lại (ngoài các phần có id) phải giống hệt
+      ea.forEach(function (e) { e.replaceWith(document.createElement('x-id')); });
+      eb.forEach(function (e) { e.replaceWith(document.createElement('x-id')); });
+      if (a.innerHTML !== b.innerHTML) return false;
+      pairs.forEach(function (p) {
+        var live = p[0], ne = p[1];
+        [].forEach.call(ne.attributes, function (at) {
+          if (at.name === 'class') {
+            var keep = live.className.split(/\s+/).filter(function (c) { return /^e360x-/.test(c); });
+            var cls = (at.value + ' ' + keep.join(' ')).trim();
+            if (live.className !== cls) live.className = cls;
+          } else if (live.getAttribute(at.name) !== at.value) live.setAttribute(at.name, at.value);
+        });
+        [].slice.call(live.attributes).forEach(function (at) {
+          if (!ne.hasAttribute(at.name) && !/^(data-e360x|class$)/.test(at.name)) live.removeAttribute(at.name);
+        });
+        if (live.tagName === 'INPUT') { live.checked = ne.hasAttribute('checked'); if (ne.hasAttribute('value') && live !== document.activeElement) live.value = ne.getAttribute('value'); }
+        else if (live.innerHTML !== ne.innerHTML) live.innerHTML = ne.innerHTML;
+      });
+      if (pairs.length) td.dispatchEvent(new CustomEvent('e360x-patched', { bubbles: true }));   // báo tiện ích trang trí lại dòng
+      return true;
     }
     window.RefreshData = function () {
       try { soft(); } catch (e) { orig(); }
@@ -95,10 +136,16 @@
               var keep = oe.className.split(/\s+/).filter(function (c) { return /^e360x-/.test(c) || c === 'active'; });
               var cls = (at.value + ' ' + keep.join(' ')).trim().split(/\s+/).filter(function (c, k, a) { return c && a.indexOf(c) === k; }).join(' ');
               if (oe.className !== cls) oe.className = cls;
+            } else if (at.name === 'style') {
+              // style có cả biến CSS của tiện ích (--grp-c, transform): chỉ đổi từng thuộc tính của trang, không ghi đè cả chuỗi
+              for (var si = 0; si < ne.style.length; si++) {
+                var pn = ne.style[si], pv = ne.style.getPropertyValue(pn), pr = ne.style.getPropertyPriority(pn);
+                if (oe.style.getPropertyValue(pn) !== pv || oe.style.getPropertyPriority(pn) !== pr) oe.style.setProperty(pn, pv, pr);
+              }
             } else if (oe.getAttribute(at.name) !== at.value) oe.setAttribute(at.name, at.value);
           });
           [].slice.call(oe.attributes).forEach(function (at) {
-            if (!ne.hasAttribute(at.name) && !/^(data-e360x|aria-label|class$)/.test(at.name)) oe.removeAttribute(at.name);
+            if (!ne.hasAttribute(at.name) && !/^(data-e360x|aria-label|class$|style$)/.test(at.name)) oe.removeAttribute(at.name);
           });
           if (oe.innerHTML !== ne.innerHTML) oe.innerHTML = ne.innerHTML;
         });

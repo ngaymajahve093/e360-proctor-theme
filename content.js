@@ -219,11 +219,50 @@
     scrollTimer = setTimeout(function () { scrollTimer = null; root.classList.remove('e360x-scrolling'); }, 140);
   }, { passive: true });
 
+  // Ghi thuộc tính chỉ khi giá trị khác (setAttribute cùng giá trị vẫn tạo thay đổi DOM -> kích hoạt các bộ quan sát lặp lại)
+  function setA(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function isOn() { return localStorage.getItem(KEY) !== '1'; }
   function apply() { root.classList.toggle('e360x-on', isOn()); updateBtn(); }
 
   // Áp dụng ngay từ document_start để không bị nháy giao diện cũ
   apply();
+  // Trang Điểm danh: ẩn thân bảng + dãy số máy tới khi tiện ích dựng xong (tối đa 3 giây) -> lần đầu thấy luôn giao diện cuối
+  var bootOn = isOn() && /\/proctor\/checkin/i.test(location.pathname) && window === window.top;
+  if (bootOn) { root.classList.add('e360x-boot'); setTimeout(function () { bootDone(true); }, 3000); }
+  function bootDone(force) {
+    if (!bootOn) return;
+    if (!force) {
+      var tr = document.querySelector('#checkInTable > tbody > tr');
+      if (!tr || !(tr.querySelector('input.e360x-grp') || tr.querySelector('.dataTables_empty'))) return;
+    }
+    bootOn = false;
+    requestAnimationFrame(function () { root.classList.remove('e360x-boot'); colLock(); });
+  }
+  // Khoá độ rộng cột bảng Điểm danh theo lần dựng đầu: chữ/số trong ô đổi (N/A -> 8.50, Đã ký...) không làm cả bảng xô lệch.
+  // Tính lại khi đổi cỡ cửa sổ, ẩn/hiện cột, số dòng đổi. Màn hình hẹp (dạng thẻ) không khoá.
+  var colSt = null, colN = -1;
+  function colLock() {
+    var t = document.getElementById('checkInTable'); if (!t || bootOn) return;
+    if (!colSt) { colSt = document.createElement('style'); colSt.id = 'e360x-colw'; (document.head || root).appendChild(colSt); }
+    var rows = t.querySelectorAll(':scope > tbody > tr'), n = rows.length;
+    colSt.textContent = '';
+    colN = n;
+    if (!root.classList.contains('e360x-on') || window.innerWidth <= 900 || n < 1 || t.querySelector('.dataTables_empty')) return;
+    var ths = t.querySelectorAll(':scope > thead > tr:first-child > th'), css = '', tw = t.getBoundingClientRect().width;
+    if (!tw) return;
+    [].forEach.call(ths, function (th, i) {
+      var w = th.getBoundingClientRect().width; if (!w) return;
+      w = Math.round(w * 100) / 100;
+      css += 'html.e360x-on #checkInTable > thead > tr > th:nth-child(' + (i + 1) + '){width:' + w + 'px!important;min-width:' + w + 'px!important;max-width:' + w + 'px!important}';
+    });
+    css += 'html.e360x-on #checkInTable{table-layout:fixed!important;width:' + Math.round(tw) + 'px!important}' +
+      'html.e360x-on #checkInTable > tbody > tr > td{overflow-wrap:break-word}';
+    colSt.textContent = css;
+  }
+  function colCheck() {   // số dòng đổi -> khoá lại theo nội dung mới
+    var t = document.getElementById('checkInTable'); if (!t || bootOn || !colSt) return;
+    if (t.querySelectorAll(':scope > tbody > tr').length !== colN) colLock();
+  }
 
   function toggle() {
     if (isOn()) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY);
@@ -283,7 +322,7 @@
     // Ẩn dòng trống (br) trước nhãn "Chưa đến giờ..." trùng lặp ở cột 2
     if (warn && warn.previousElementSibling && warn.previousElementSibling.tagName === 'BR') warn.previousElementSibling.classList.add('e360x-hide');
     if (t.id === 'checkInTable') {
-      nsSchedule();
+      nsSoon();
       // Điểm thay đổi (Tải lại điểm / lưu điểm) → xếp lại nhóm, đánh dấu SV thiếu điểm
       tr.querySelectorAll('[id^="scoreWrap_"], [id^="signWrap_"]').forEach(function (sw) {
         if (sw.e360xObs) return; sw.e360xObs = true;
@@ -669,7 +708,7 @@
         h += '</tbody>';
       });
       if (!groups.length) h += '<tbody><tr><td colspan="9" class="empty">Không có lịch coi thi.</td></tr></tbody>';
-      tbl.innerHTML = h;
+      if (tbl.e360xH !== h) { tbl.e360xH = h; tbl.innerHTML = h; }   // giống lần trước: không dựng lại
       var n = 0; groups.forEach(function (g) { n += g.items.length; });
       bar.querySelector('.e360x-sched-sum').textContent = groups.length ? n + ' ca · ' + groups.length + ' ngày' : '';
       setTime();
@@ -938,7 +977,7 @@
   }
   function grpPaint(tr, g) {
     tr.dataset.e360xGrp = g || '';
-    clearTimeout(grpPaint.t); grpPaint.t = setTimeout(function () { grpList(); nsSchedule(); }, 50);
+    clearTimeout(grpPaint.t); grpPaint.t = setTimeout(grpList, 50); nsSoon();
     if (g) {
       var h = 0; for (var i = 0; i < g.length; i++) h = (h * 31 + g.charCodeAt(i)) % 360;
       tr.style.setProperty('--grp-c', 'hsl(' + ((h * 47) % 360) + ' 65% 45%)');
@@ -1019,7 +1058,22 @@
   }
   var grpLoadT = 0, grpUserT = 0;
   ['pointerdown', 'keydown', 'drop', 'dragend'].forEach(function (ev) { document.addEventListener(ev, function () { grpUserT = Date.now(); }, true); });
-  function grpSchedule(anim) { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(!!anim); }, 300); }
+  // Dữ liệu đổi -> trang trí lại ngay trong cùng khung hình (trước khi màn hình vẽ): không thấy trạng thái nửa vời, không chớp
+  var soonQ = { ns: false, grp: false, anim: false }, soonRaf = 0, soonIn = false;
+  function soonRun() {
+    if (soonRaf) { cancelAnimationFrame(soonRaf); soonRaf = 0; }
+    if (soonIn) return; soonIn = true;
+    try {
+      for (var k = 0; k < 3 && (soonQ.ns || soonQ.grp); k++) {   // nsRefresh có thể đổi nhóm -> chạy lại grpApply trong cùng khung
+        if (soonQ.ns) { soonQ.ns = false; clearTimeout(nsTimer); try { nsRefresh(); } catch (e) { } }
+        if (soonQ.grp) { var an = soonQ.anim; soonQ.grp = soonQ.anim = false; clearTimeout(grpTimer); try { grpApply(an); } catch (e) { } }
+      }
+    } finally { soonIn = false; }
+    bootDone(); colCheck();
+  }
+  function soonKick() { if (!soonIn && !soonRaf) soonRaf = requestAnimationFrame(function () { soonRaf = 0; soonRun(); }); }
+  function nsSoon() { soonQ.ns = true; soonKick(); }
+  function grpSchedule(anim) { soonQ.grp = true; if (anim) soonQ.anim = true; soonKick(); }
   // Điểm ASM của dòng: số > 0 là đã có điểm (N/A hoặc 0 là chưa)
   // SV đã ký: ô "Ký:" có nội dung khác N/A / chưa ký
   function grpSigned(tr) {
@@ -1147,10 +1201,14 @@
         var r = li.querySelector('.cw-gt' + ix);
         if (!r) { r = document.createElement('div'); r.className = 'cw-r cw-gt cw-gt' + ix; r.innerHTML = '<span>' + lb + '</span><b></b>'; ref.insertAdjacentElement('afterend', r); }
         ref = r;
-        var b = r.querySelector('b'); b.innerHTML = ''; b.className = '';
+        var b = r.querySelector('b');
+        // chỉ vẽ lại khi nội dung khác (không xoá rồi dựng lại mỗi lần cập nhật)
+        var st = p ? 'p:' + (p[ix] || '—') + ':' + (GT && GT.me) : GT_ST === 'loading' ? 'loading' : (GT_ST === 'login' || !GT) ? 'login' : 'none';
+        if (r.dataset.st === st) return; r.dataset.st = st;
+        b.innerHTML = ''; b.className = '';
         if (p) gtCell(b, p[ix] || '—');
+        else if (GT_ST === 'loading') { b.textContent = 'đang lấy…'; r.hidden = false; }   // giữ chỗ cả 2 dòng lúc đang lấy
         else if (ix) r.hidden = true;
-        else if (GT_ST === 'loading') b.textContent = 'đang lấy…';
         else if (GT_ST === 'login' || !GT) { var a = document.createElement('a'); a.href = 'https://gv.poly.edu.vn/admin'; a.target = '_blank'; a.textContent = 'Mở GV để lấy'; a.title = 'Đăng nhập gv.poly.edu.vn, tiện ích sẽ tự lấy giám thị'; b.appendChild(a); }
         else b.textContent = '—';
         if (p) r.hidden = false;
@@ -1439,9 +1497,9 @@
     var b = el.querySelector('.e360x-pnc');
     if (!b) { b = document.createElement('span'); b.className = 'e360x-pnc'; el.appendChild(b); }
     // Chữ đặt bằng CSS (attr) để không lẫn vào tên SV khi đọc innerText
-    if (p || always) b.dataset.p = '+' + nsFmt(p); else delete b.dataset.p;
-    if (n || always) b.dataset.n = '−' + nsFmt(n); else delete b.dataset.n;
-    b.title = 'Tổng điểm khen / chê';
+    if (p || always) { if (b.dataset.p !== '+' + nsFmt(p)) b.dataset.p = '+' + nsFmt(p); } else if ('p' in b.dataset) delete b.dataset.p;
+    if (n || always) { if (b.dataset.n !== '−' + nsFmt(n)) b.dataset.n = '−' + nsFmt(n); } else if ('n' in b.dataset) delete b.dataset.n;
+    if (b.title !== 'Tổng điểm khen / chê') b.title = 'Tổng điểm khen / chê';
   }
   // Nút Xếp hạng + Quay chọn SV đưa vào hàng tiêu đề cột (ô Nhận xét), canh phải
   function moveActBtns() {
@@ -1530,7 +1588,7 @@
   function nsSyncBtn(w) {
     var b = w.querySelector('.e360x-pn-sync'); if (!b) return;
     var m = nsGroupMissing(w);
-    b.hidden = !m.n;
+    if (b.hidden !== !m.n) b.hidden = !m.n;
     if (m.n) {
       var bt = '⇄ Lấy điểm từ ' + (/^nh[oó]m/i.test(m.g) ? '' : 'nhóm ') + m.g + ' (+' + m.n + ' ý)';
       var tt = m.pos.concat(m.neg).map(function (x) { return x.t + ' (' + nsFmt(x.p) + 'đ)'; }).join('\n');
@@ -2208,7 +2266,7 @@
       }
       a.classList.toggle('e360x-sc', sc && !sg);
       a.classList.toggle('e360x-sg', sg);
-      a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
+      setA(a, 'aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
       // Hiện tên (chữ cuối của họ tên) thay cho số máy; nhóm + màu nhóm để vẽ đường nối
       var nm = '', g = '', gc = '';
       if (tr) {
@@ -2278,7 +2336,9 @@
       while (lv[L] && lv[L].some(function (r) { return !(x1 < r[0] || x0 > r[1]); })) L++;
       (lv[L] = lv[L] || []).push([x0, x1]); o.L = L;
     });
-    box.style.setProperty('padding-bottom', (parts.length ? TOP + lv.length * GAP + 6 : 0) + 'px', 'important');
+    // chỉ nới ra, không co lại (bớt nhóm không làm thanh trên thấp xuống -> bảng không nhảy); F5 tính lại
+    var pb = parts.length ? TOP + lv.length * GAP + 6 : 0; box.e360xPb = Math.max(box.e360xPb || 0, pb);
+    if (box.style.getPropertyValue('padding-bottom') !== box.e360xPb + 'px') box.style.setProperty('padding-bottom', box.e360xPb + 'px', 'important');
     parts.forEach(function (o) {
       var p = o.p, y = p[0][1] + TOP + o.L * GAP, r = 4, d = '';
       var gEl = document.createElementNS(NS, 'g'); gEl.setAttribute('data-g', o.g);
@@ -2347,8 +2407,9 @@
       if (!sw) return;
       var host = sw.closest('td') || sw.parentNode, b = host.querySelector('.e360x-ms');
       var my = MY[rowScoreId(tr)], txt = MS_TXT[st] || '';
-      if (!txt) { if (b) b.remove(); return; }
+      // giữ sẵn chỗ (ô rỗng vẫn chiếm 1 dòng) -> dòng không cao/thấp khi trạng thái điểm đổi
       if (!b) { b = document.createElement('div'); b.className = 'e360x-ms'; host.appendChild(b); }
+      if (!txt) { if (b.textContent) b.textContent = ''; if (b.hasAttribute('data-st')) b.removeAttribute('data-st'); return; }
       if (b.getAttribute('data-st') !== st) b.setAttribute('data-st', st);
       var full = txt + (typeof my === 'number' ? ' · bạn ' + my.toFixed(1) : '');
       if (b.textContent !== full) b.textContent = full;
@@ -2449,9 +2510,10 @@
           shift *= dir;
         }
         var s = sc[i];
-        if (s === 1 && !shift) items[i].style.removeProperty('transform');
-        else items[i].style.setProperty('transform', 'translateX(' + shift.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')', 'important');
-        items[i].style.zIndex = i === k && x !== null ? 3 : '';
+        var tf = (s === 1 && !shift) ? '' : 'translateX(' + shift.toFixed(1) + 'px) scale(' + s.toFixed(3) + ')';
+        if ((items[i].e360xTf || '') !== tf) { items[i].e360xTf = tf; if (tf) items[i].style.setProperty('transform', tf, 'important'); else items[i].style.removeProperty('transform'); }
+        var zi = i === k && x !== null ? '3' : '';
+        if (items[i].style.zIndex !== zi) items[i].style.zIndex = zi;
         items[i].classList.toggle('e360x-hot', i === k && x !== null);
       }
     }
@@ -2652,6 +2714,12 @@
     if (gtHooks.length) setupGt();
     var hdr = document.querySelector('.content-header-big');
     if (hdr && window.ResizeObserver) new ResizeObserver(measureHeader).observe(hdr);
+    if (document.getElementById('checkInTable') || /\/proctor\/checkin/i.test(location.pathname)) {
+      var clT = 0, relock = function () { clearTimeout(clT); clT = setTimeout(colLock, 150); };
+      window.addEventListener('resize', relock);
+      new MutationObserver(function () { if (colSt) relock(); }).observe(root, { attributes: true, attributeFilter: ['class'] });
+      (function watchT(n) { var t = document.getElementById('checkInTable'); if (t) new MutationObserver(relock).observe(t, { attributes: true, attributeFilter: ['class'] }); else if (n < 50) setTimeout(function () { watchT(n + 1); }, 200); })(0);
+    }
     measureHeader();
 
     btn = document.createElement('button');
@@ -2672,7 +2740,13 @@
       scheduled = false;
       var rows = Array.from(queue); queue.clear();
       rows.forEach(function (tr) { if (tr.isConnected) processRow(tr); });
+      soonRun();
+      bootDone();
     }
+    // main.js sửa tại chỗ phần có id trong ô (ký/điểm/lựa chọn) -> trang trí lại dòng đó
+    document.addEventListener('e360x-patched', function (e) {
+      var tr = e.target.closest && e.target.closest('tr'); if (tr) { queue.add(tr); if (!scheduled) { scheduled = true; requestAnimationFrame(flush); } }
+    });
     new MutationObserver(function (recs) {
       for (var i = 0; i < recs.length; i++) {
         var rec = recs[i], tg = rec.target;
