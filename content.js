@@ -2692,7 +2692,7 @@
     window.addEventListener('load', retryBrokenNow);
     if (EMBED) return; // trong panel: chỉ cần CSS
     hookInputScore();
-    if (document.getElementById('checkInTable') || /\/proctor\/checkin/i.test(location.pathname)) { if (window === window.top) (window.requestIdleCallback || setTimeout)(warmStart, 1200); }
+    if (document.getElementById('checkInTable') || /\/proctor\/checkin/i.test(location.pathname)) { if (window === window.top) setTimeout(function () { try { warmStart(); } catch (e) { } }, 1500); }
     document.addEventListener('change', function (e) {
       if (e.target && e.target.type === 'radio') {
         var tr = e.target.closest('#checkInTable tbody tr');
