@@ -84,10 +84,12 @@
       function keyOf(el) { return el.getAttribute('data-no') || el.textContent.trim(); }
       function morph(box, html) {
         var tmp = document.createElement('div'); tmp.innerHTML = html;
-        var nw = [].slice.call(tmp.children), old = [].slice.call(box.children);
-        if (nw.length !== old.length || nw.some(function (e, i) { return e.tagName !== old[i].tagName || keyOf(e) !== keyOf(old[i]); })) return false;   // khác danh sách: để trang dựng lại như cũ
-        nw.forEach(function (ne, i) {
-          var oe = old[i];
+        var nw = [].slice.call(tmp.children), old = [].slice.call(box.children), byKey = {};
+        // so theo số máy (không theo vị trí): tiện ích có thể xếp lại thứ tự ô theo nhóm
+        old.forEach(function (e) { byKey[e.tagName + '#' + keyOf(e)] = e; });
+        if (nw.length !== old.length || nw.some(function (e) { return !byKey[e.tagName + '#' + keyOf(e)]; })) return false;   // khác danh sách: để trang dựng lại như cũ
+        nw.forEach(function (ne) {
+          var oe = byKey[ne.tagName + '#' + keyOf(ne)];
           [].forEach.call(ne.attributes, function (at) {
             if (at.name === 'class') {
               var keep = oe.className.split(/\s+/).filter(function (c) { return /^e360x-/.test(c) || c === 'active'; });

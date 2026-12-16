@@ -1062,6 +1062,7 @@
     var sx = window.scrollX, sy = window.scrollY;
     root.style.overflowAnchor = 'none';   // trình duyệt không tự cuộn theo dòng vừa dời
     seq.forEach(function (tr) { tb.appendChild(tr); });
+    var dbx = document.getElementById('number-pc-container'); if (dbx) { dockOrder(dbx); dockLinks(); }
     if (window.scrollY !== sy) window.scrollTo(sx, sy);
     setTimeout(function () { root.style.overflowAnchor = ''; }, 700);
     if (animate) {
@@ -2193,8 +2194,22 @@
       if ((a.dataset.e360xG || '') !== g) { if (g) a.dataset.e360xG = g; else delete a.dataset.e360xG; }
       if (a.style.getPropertyValue('--grp-c') !== gc) { if (gc) a.style.setProperty('--grp-c', gc); else a.style.removeProperty('--grp-c'); }
     });
+    dockOrder(box);
     dockLinks();
     mineApply(); rowFilter();
+  }
+  // Thứ tự ô trên dãy máy = thứ tự dòng đang xếp ở bảng (SV cùng nhóm đứng cạnh nhau); chỉ dời khi thứ tự khác
+  function dockOrder(box) {
+    var rows = [].slice.call(document.querySelectorAll('#checkInTable > tbody > tr'));
+    var cs = [].slice.call(box.querySelectorAll('a.circle'));
+    if (cs.length < 2) return;
+    var key = cs.map(function (a, i) {
+      var n = parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10), tr = isNaN(n) ? null : rowForPc(n), k = tr ? rows.indexOf(tr) : -1;
+      return { a: a, k: k < 0 ? 1e6 + (isNaN(n) ? i : n) : k };
+    });
+    var sorted = key.slice().sort(function (x, y) { return x.k - y.k; });
+    if (sorted.every(function (x, i) { return x.a === cs[i]; })) return;
+    sorted.forEach(function (x) { box.appendChild(x.a); });
   }
   // Đường nối các thành viên cùng nhóm ở dưới dãy tên + tên nhóm ở giữa đường nối
   function dockLinks() {
