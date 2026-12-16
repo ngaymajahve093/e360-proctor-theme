@@ -1358,7 +1358,3 @@ html.e360x-on:not(#e360x) .e360x-ms:empty::before { content: "\200b"; }
 /* Số trong bảng điểm danh cùng bề rộng -> N/A/8.50 không đẩy chữ */
 html.e360x-on:not(#e360x) #checkInTable [id^="scoreWrap_"], html.e360x-on:not(#e360x) #checkInTable [id^="signWrap_"] { font-variant-numeric: tabular-nums; }
 
-/* Nút Auto fill (GT2) dưới ô lọc */
-html.e360x-on:not(#e360x) .e360x-af{display:block;margin-top:8px;padding:7px 16px;border-radius:999px;border:1px solid #1f6e43;background:#1f6e43;color:#fff;font-weight:600;cursor:pointer}
-html.e360x-on:not(#e360x) .e360x-af[hidden]{display:none}
-html.e360x-on:not(#e360x) .e360x-af:disabled{opacity:.55;cursor:default}

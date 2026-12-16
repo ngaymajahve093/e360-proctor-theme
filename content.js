@@ -2467,13 +2467,19 @@
     });
     return out;
   }
+  function afToast(t) {
+    var d = document.getElementById('e360x-aft');
+    if (!t) { if (d) d.remove(); return; }
+    if (!d) { d = document.createElement('div'); d.id = 'e360x-aft'; d.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;background:#1f6e43;color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.25)'; document.body.appendChild(d); }
+    d.textContent = t;
+  }
   function afUpdate() {
-    var b = document.getElementById('e360x-af'); if (!b) return;
+    var o = document.getElementById('e360x-af'), g = document.getElementById('e360x-afg'); if (!o || !g) return;
     var show = amGT2(), n = show ? afTargets().length : 0;
-    if (b.hidden === show) b.hidden = !show;
-    var t = afBusy ? b.textContent : 'Auto fill' + (n ? ' (' + n + ')' : '');
-    if (b.textContent !== t) b.textContent = t;
-    if (b.disabled !== (afBusy || !n)) b.disabled = afBusy || !n;
+    if (g.hidden === show) g.hidden = !show;
+    var t = 'Auto fill' + (n ? ' (' + n + ' SV)' : ' (chưa có SV cần điền)');
+    if (o.textContent !== t) o.textContent = t;
+    if (o.disabled !== (afBusy || !n)) o.disabled = afBusy || !n;
   }
   // Điền + lưu 1 SV trong iframe ẩn; resolve true/false
   function afOne(job) {
@@ -2511,17 +2517,17 @@
   }
   function afRun() {
     if (afBusy || !amGT2()) return;
-    var jobs = afTargets(), b = document.getElementById('e360x-af'); if (!jobs.length || !b) return;
+    var jobs = afTargets(); if (!jobs.length) return;
     if (!confirm('Auto fill: điền điểm (= điểm GT1 hiện có) cho ' + jobs.length + ' sinh viên GT2 chưa nhập và LƯU lên hệ thống?\nVí dụ: ' + jobs[0].v.toFixed(1) + ' điểm cho mọi cột điểm.')) return;
-    afBusy = true; b.disabled = true;
+    afBusy = true; afUpdate();
     var ok = 0, bad = 0, i = 0;
     (function next() {
       if (i >= jobs.length) {
-        afBusy = false; b.textContent = 'Xong: ' + ok + ' lưu' + (bad ? ', ' + bad + ' lỗi' : '');
+        afBusy = false; afToast('Auto fill xong: ' + ok + ' lưu' + (bad ? ', ' + bad + ' lỗi' : '')); setTimeout(afToast, 6000);
         jobs.forEach(function (j) { myLoad(j.id, true); });
-        setTimeout(afUpdate, 4000); return;
+        afUpdate(); setTimeout(afUpdate, 4000); return;
       }
-      var j = jobs[i++]; b.textContent = 'Đang lưu ' + i + '/' + jobs.length + '…';
+      var j = jobs[i++]; afToast('Auto fill: đang lưu ' + i + '/' + jobs.length + '…');
       afOne(j).then(function (r) { if (r) ok++; else bad++; setTimeout(next, 250); });
     })();
   }
@@ -2552,17 +2558,16 @@
       '<optgroup label="Nhập điểm"><option value="my-yes">Tôi đã nhập điểm</option><option value="my-no">Tôi chưa nhập điểm</option><option value="ms-both">Đã full điểm (2 GT)</option></optgroup>';
     var extra = [].filter.call(org.options, function (o) { return o.value && /nộp/i.test(o.text); });
     if (extra.length) h += '<optgroup label="Nộp bài (lọc của trang)">' + extra.map(function (o) { return '<option value="o:' + escH(o.value) + '">' + escH(o.text.trim()) + '</option>'; }).join('') + '</optgroup>';
+    h += '<optgroup label="Công cụ GT2" id="e360x-afg" hidden><option value="af" id="e360x-af">Auto fill</option></optgroup>';
     sel.innerHTML = h;
     org.insertAdjacentElement('afterend', sel); org.classList.add('e360x-hidden-org');
-    var af = document.createElement('button'); af.type = 'button'; af.id = 'e360x-af'; af.className = 'e360x-af'; af.hidden = true; af.textContent = 'Auto fill';
-    af.title = 'GT2: GT1 đã nhập điểm mà bạn chưa nhập -> điền điểm GT1 (điểm chung × 2) vào các cột điểm và lưu';
-    af.addEventListener('click', afRun);
-    sel.insertAdjacentElement('afterend', af);
     var saved = sessionStorage.getItem(FLT_KEY) || '';
     if (org.value && [].some.call(sel.options, function (o) { return o.value === 'o:' + org.value; })) saved = 'o:' + org.value;
     if ([].some.call(sel.options, function (o) { return o.value === saved; })) sel.value = saved;
     sel.addEventListener('change', function () {
-      var v = sel.value; sessionStorage.setItem(FLT_KEY, v);
+      var v = sel.value;
+      if (v === 'af') { sel.value = sel.e360xPrev || ''; afRun(); return; }
+      sel.e360xPrev = v; sessionStorage.setItem(FLT_KEY, v);
       var want = v.indexOf('o:') === 0 ? v.slice(2) : '';
       if (org.value !== want) { org.value = want; org.dispatchEvent(new Event('change', { bubbles: true })); }   // lọc nộp bài: để trang tự lọc như cũ
       rowFilter();
