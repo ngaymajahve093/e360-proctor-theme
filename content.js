@@ -2248,7 +2248,7 @@
     parts.sort(function (a, b) { return (a.p[a.p.length - 1][0] - a.p[0][0]) - (b.p[b.p.length - 1][0] - b.p[0][0]); });
     var lv = [], GAP = 12, TOP = 9, labels = [];
     parts.forEach(function (o) {
-      var x0 = o.p[0][0] - 24, x1 = o.p[o.p.length - 1][0] + 24, L = 0;
+      var x0 = o.p[0][0] - 6, x1 = o.p[o.p.length - 1][0] + 6, L = 0;
       while (lv[L] && lv[L].some(function (r) { return !(x1 < r[0] || x0 > r[1]); })) L++;
       (lv[L] = lv[L] || []).push([x0, x1]); o.L = L;
     });

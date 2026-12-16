@@ -1343,3 +1343,9 @@ html:not(.e360x-on) #e360x-dock-links { display: none; }
 #e360x-dock-links.has-hl g:not(.is-hl) { opacity: .12; }
 #e360x-dock-links g.is-hl path { stroke-width: 3.5; }
 html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-mate { box-shadow: 0 0 0 3px var(--grp-c, #8e8e93) !important; }
+/* Rê chuột: trang ẩn chú thích ::before -> vẫn giữ tên SV */
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm][data-title]:hover::before,
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm]::before {
+  all: unset !important; display: inline !important; content: attr(data-e360x-nm) !important;
+  font-size: 12.5px !important; font-weight: 700 !important; line-height: 1 !important; white-space: nowrap !important; color: inherit !important;
+}
