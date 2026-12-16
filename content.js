@@ -2511,8 +2511,9 @@
     for (var m = 0; m < (1 << n); m++) {
       var sum = 0, dev = 0;
       for (var i = 0; i < n; i++) { var up = (m >> i) & 1; sum += (up ? hi : lo) * ws[i]; dev += up ? 0 : 0; }
-      var err = Math.abs(sum / tot - v);
-      // hoà: ưu tiên cột đầu cao hơn (m có bit thấp bật)
+      var d = sum / tot - v;
+      // ưu tiên tổ hợp không thấp hơn điểm cần và cao hơn tối đa 0.2 (gần nhất); không có thì lấy gần nhất bất kể chiều
+      var err = (d >= -1e-9 && d <= 0.2 + 1e-9) ? d : 1 + Math.abs(d);
       if (best === null || err < best - 1e-9) { best = err; bm = m; }
     }
     return ws.map(function (_, i) { return ((bm >> i) & 1) ? hi : lo; });
