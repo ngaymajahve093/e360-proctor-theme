@@ -1328,3 +1328,15 @@ html.e360x-on:not(#e360x) input.e360x-grp.is-locked { border-color: #d70015 !imp
 #e360x-pick .pk-gh { width: 24px; box-sizing: border-box; text-align: center; margin-left: 0 !important; }
 #e360x-pick .pk-gh.is-sp { background: none; padding: 0; height: 1px; }
 #e360x-pick .pk-it:not(.in-grp) { padding-left: 11px; }   /* bù viền nhóm 4px để thẳng hàng */
+
+/* Dãy máy: hiện tên SV (chữ cuối họ tên) thay số, ô dạng viên thuốc; đường nối thành viên cùng nhóm ở dưới */
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm] {
+  width: auto !important; min-width: 34px; padding: 0 9px !important; border-radius: 17px !important; font-size: 0 !important;
+}
+html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm]::before {
+  content: attr(data-e360x-nm); font-size: 12.5px; font-weight: 700; line-height: 1; white-space: nowrap;
+}
+html.e360x-on:not(#e360x) .content-header-big > #number-pc-container.e360x-haslinks { padding-bottom: 40px !important; }
+#e360x-dock-links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 1; }
+#e360x-dock-links text { font: 600 10.5px/1 -apple-system, "Segoe UI", system-ui, sans-serif; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+html:not(.e360x-on) #e360x-dock-links { display: none; }

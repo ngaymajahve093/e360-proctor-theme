@@ -2182,8 +2182,72 @@
       a.classList.toggle('e360x-sc', sc && !sg);
       a.classList.toggle('e360x-sg', sg);
       a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
+      // Hiện tên (chữ cuối của họ tên) thay cho số máy; nhóm + màu nhóm để vẽ đường nối
+      var nm = '', g = '', gc = '';
+      if (tr) {
+        var full = ((tr.children[3] && tr.children[3].innerText) || '').trim().split('\n')[0].trim();
+        nm = full.split(/\s+/).pop() || '';
+        g = (tr.dataset.e360xGrp || '').trim(); gc = g ? tr.style.getPropertyValue('--grp-c') : '';
+      }
+      if ((a.dataset.e360xNm || '') !== nm) { if (nm) a.dataset.e360xNm = nm; else delete a.dataset.e360xNm; }
+      if ((a.dataset.e360xG || '') !== g) { if (g) a.dataset.e360xG = g; else delete a.dataset.e360xG; }
+      if (a.style.getPropertyValue('--grp-c') !== gc) { if (gc) a.style.setProperty('--grp-c', gc); else a.style.removeProperty('--grp-c'); }
     });
+    dockLinks();
     mineApply(); rowFilter();
+  }
+  // Đường nối các thành viên cùng nhóm ở dưới dãy tên + tên nhóm ở giữa đường nối
+  function dockLinks() {
+    var box = document.getElementById('number-pc-container'); if (!box || !box.parentElement) return;
+    var host = box.parentElement, svg = document.getElementById('e360x-dock-links');
+    var NS = 'http://www.w3.org/2000/svg';
+    if (!svg) {
+      svg = document.createElementNS(NS, 'svg'); svg.id = 'e360x-dock-links';
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      host.appendChild(svg);
+    }
+    var groups = {}, order = [];
+    box.querySelectorAll('a.circle[data-e360x-g]').forEach(function (a) {
+      var g = a.dataset.e360xG; if (!groups[g]) { groups[g] = []; order.push(g); } groups[g].push(a);
+    });
+    var hr = host.getBoundingClientRect(), parts = [], key = [];
+    order.forEach(function (g) {
+      var m = groups[g]; if (m.length < 2) return;
+      var pts = m.map(function (a) {
+        // vị trí gốc (bỏ qua hiệu ứng phóng to của Dock)
+        var x = a.offsetLeft + a.offsetWidth / 2, y = a.offsetTop + a.offsetHeight;
+        var el = a.offsetParent, bx = 0, by = 0;
+        if (el) { var r = el.getBoundingClientRect(); bx = r.left - hr.left + el.clientLeft; by = r.top - hr.top + el.clientTop; }
+        return [Math.round(x + bx), Math.round(y + by)];
+      });
+      key.push(g + ':' + pts.join(';'));
+      parts.push({ g: g, c: m[0].style.getPropertyValue('--grp-c') || '#8e8e93', p: pts });
+    });
+    var k = key.join('|') + '#' + Math.round(hr.width) + 'x' + Math.round(hr.height);
+    if (svg.dataset.k === k) return;
+    svg.dataset.k = k;
+    svg.setAttribute('width', Math.round(hr.width)); svg.setAttribute('height', Math.round(hr.height));
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    box.classList.toggle('e360x-haslinks', parts.length > 0);
+    parts.forEach(function (o, gi) {
+      var d = '', p = o.p, dip = 10 + (gi % 3) * 9, i;
+      for (i = 0; i < p.length; i++) {
+        if (!i) { d += 'M' + p[0][0] + ' ' + (p[0][1] + 2); continue; }
+        var a = p[i - 1], b = p[i];
+        if (b[1] !== a[1]) { d += ' M' + b[0] + ' ' + (b[1] + 2); continue; }   // khác hàng: không nối ngang qua
+        d += ' C' + a[0] + ' ' + (a[1] + dip) + ' ' + b[0] + ' ' + (b[1] + dip) + ' ' + b[0] + ' ' + (b[1] + 2);
+      }
+      var path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', o.c);
+      path.setAttribute('stroke-width', '2.5'); path.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(path);
+      p.forEach(function (q) { var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1] + 2); c.setAttribute('r', '3'); c.setAttribute('fill', o.c); svg.appendChild(c); });
+      var mid = Math.round((p[0][0] + p[1][0]) / 2), y = p[0][1] + dip * 0.75 + 4;
+      var t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', mid); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'hanging');
+      t.setAttribute('fill', o.c); t.textContent = o.g;
+      svg.appendChild(t);
+    });
   }
   // ===== Ai đã nhập điểm: điểm mình nhập (trang Nhập điểm, chỉ đọc) so với điểm chung ở cột Nộp bài (= trung bình 2 GT) =====
   // N/A: chưa ai nhập · mình chưa nhập mà có điểm: GT kia đã nhập · điểm chung ≈ 1/2 điểm mình: GT kia chưa nhập · còn lại: cả 2 đã nhập
@@ -2329,8 +2393,8 @@
         if (k >= 0 && i !== k && items[i].offsetTop === items[k].offsetTop) {
           // đẩy các nút hai bên ra để nhường chỗ cho nút được phóng to (giống Dock)
           var dir = i < k ? -1 : 1, a = Math.min(i, k), b = Math.max(i, k);
-          shift = (sc[k] - 1) * w / 2 + (sc[i] - 1) * w / 2;
-          for (j = a + 1; j < b; j++) shift += (sc[j] - 1) * w;
+          shift = (sc[k] - 1) * items[k].offsetWidth / 2 + (sc[i] - 1) * items[i].offsetWidth / 2;
+          for (j = a + 1; j < b; j++) shift += (sc[j] - 1) * items[j].offsetWidth;
           shift *= dir;
         }
         var s = sc[i];
@@ -2421,7 +2485,9 @@
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       flashRowAfterScroll(tr);
     });
-    new MutationObserver(function () { items = []; }).observe(box, { childList: true });
+    var dmT = 0;
+    new MutationObserver(function () { items = []; clearTimeout(dmT); dmT = setTimeout(dockMarks, 60); }).observe(box, { childList: true });
+    window.addEventListener('resize', function () { clearTimeout(dmT); dmT = setTimeout(dockLinks, 120); });
   }
 
   function flashRowAfterScroll(tr) {
