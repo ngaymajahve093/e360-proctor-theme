@@ -1050,7 +1050,10 @@
       if (miss) x.tr.dataset.e360xMiss = '1'; else delete x.tr.dataset.e360xMiss;
     });
     grouped.sort(function (a, b) { return gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
-    var seq = grouped.concat(rest, signed).map(function (x) { return x.tr; });
+    // SV đã ký: vẫn ở dưới cùng nhưng cùng nhóm đứng cạnh nhau (nhóm a-z, rồi SV không nhóm theo STT)
+    var sgG = signed.filter(gOf).sort(function (a, b) { return gOf(a).localeCompare(gOf(b), 'vi', { numeric: true, sensitivity: 'base' }) || base.indexOf(a) - base.indexOf(b); });
+    var sgR = signed.filter(function (x) { return !gOf(x); });
+    var seq = grouped.concat(rest, sgG, sgR).map(function (x) { return x.tr; });
     dockMarks();
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
