@@ -2223,30 +2223,39 @@
       key.push(g + ':' + pts.join(';'));
       parts.push({ g: g, c: m[0].style.getPropertyValue('--grp-c') || '#8e8e93', p: pts });
     });
-    var k = key.join('|') + '#' + Math.round(hr.width) + 'x' + Math.round(hr.height);
+    var k = key.join('|') + '#' + Math.round(hr.width);
     if (svg.dataset.k === k) return;
     svg.dataset.k = k;
     svg.setAttribute('width', Math.round(hr.width)); svg.setAttribute('height', Math.round(hr.height));
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     box.classList.toggle('e360x-haslinks', parts.length > 0);
-    parts.forEach(function (o, gi) {
-      var d = '', p = o.p, dip = 10 + (gi % 3) * 9, i;
-      for (i = 0; i < p.length; i++) {
-        if (!i) { d += 'M' + p[0][0] + ' ' + (p[0][1] + 2); continue; }
-        var a = p[i - 1], b = p[i];
-        if (b[1] !== a[1]) { d += ' M' + b[0] + ' ' + (b[1] + 2); continue; }   // khác hàng: không nối ngang qua
-        d += ' C' + a[0] + ' ' + (a[1] + dip) + ' ' + b[0] + ' ' + (b[1] + dip) + ' ' + b[0] + ' ' + (b[1] + 2);
-      }
+    // Mỗi nhóm 1 "tầng": thả đường dọc từ từng thành viên xuống rồi nối ngang (kiểu ngoặc). Nhóm có khoảng chồng nhau nằm khác tầng -> không đè tên
+    parts.sort(function (a, b) { return (a.p[a.p.length - 1][0] - a.p[0][0]) - (b.p[b.p.length - 1][0] - b.p[0][0]); });
+    var lv = [], GAP = 13, TOP = 9;
+    parts.forEach(function (o) {
+      var x0 = o.p[0][0] - 24, x1 = o.p[o.p.length - 1][0] + 24, L = 0;
+      while (lv[L] && lv[L].some(function (r) { return !(x1 < r[0] || x0 > r[1]); })) L++;
+      (lv[L] = lv[L] || []).push([x0, x1]); o.L = L;
+    });
+    box.style.setProperty('padding-bottom', (parts.length ? TOP + lv.length * GAP + 6 : 0) + 'px', 'important');
+    parts.forEach(function (o) {
+      var p = o.p, y = p[0][1] + TOP + o.L * GAP, r = 4, d = '';
+      var gEl = document.createElementNS(NS, 'g'); gEl.setAttribute('data-g', o.g);
+      var x0 = p[0][0], x1 = p[p.length - 1][0];
+      p.forEach(function (q) { d += 'M' + q[0] + ' ' + (q[1] + 1) + ' V' + y + ' '; });
+      d += 'M' + x0 + ' ' + y + ' H' + x1;
       var path = document.createElementNS(NS, 'path');
       path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', o.c);
-      path.setAttribute('stroke-width', '2.5'); path.setAttribute('stroke-linecap', 'round');
-      svg.appendChild(path);
-      p.forEach(function (q) { var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1] + 2); c.setAttribute('r', '3'); c.setAttribute('fill', o.c); svg.appendChild(c); });
-      var mid = Math.round((p[0][0] + p[1][0]) / 2), y = p[0][1] + dip * 0.75 + 4;
+      path.setAttribute('stroke-width', '2.5'); path.setAttribute('stroke-linecap', 'round'); path.setAttribute('stroke-linejoin', 'round');
+      gEl.appendChild(path);
+      p.forEach(function (q) { var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', q[0]); c.setAttribute('cy', y); c.setAttribute('r', r); c.setAttribute('fill', o.c); gEl.appendChild(c); });
+      // tên nhóm: đặt ở khoảng trống dài nhất giữa 2 thành viên kề nhau
+      var bi = 0, bw = -1; for (var i = 1; i < p.length; i++) if (p[i][0] - p[i - 1][0] > bw) { bw = p[i][0] - p[i - 1][0]; bi = i; }
       var t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', mid); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'hanging');
+      t.setAttribute('x', Math.round((p[bi - 1][0] + p[bi][0]) / 2)); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'central');
       t.setAttribute('fill', o.c); t.textContent = o.g;
-      svg.appendChild(t);
+      gEl.appendChild(t);
+      svg.appendChild(gEl);
     });
   }
   // ===== Ai đã nhập điểm: điểm mình nhập (trang Nhập điểm, chỉ đọc) so với điểm chung ở cột Nộp bài (= trung bình 2 GT) =====
@@ -2405,6 +2414,13 @@
       }
     }
     function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+    // Rê vào 1 SV: làm nổi đường nối + các bạn cùng nhóm, mờ các nhóm khác
+    function linkHl(g) {
+      var svg = document.getElementById('e360x-dock-links'); g = g || '';
+      if (box.dataset.e360xHl === g) return; box.dataset.e360xHl = g;
+      if (svg) { svg.classList.toggle('has-hl', !!g); [].forEach.call(svg.children, function (x) { x.classList.toggle('is-hl', x.getAttribute('data-g') === g); }); }
+      box.querySelectorAll('a.circle').forEach(function (it) { it.classList.toggle('e360x-mate', !!g && it.dataset.e360xG === g); });
+    }
     function showPeek(a) {
       if (current === a) return;
       current = a;
@@ -2439,9 +2455,10 @@
       var a = e.target.closest && e.target.closest('a.circle');
       if (a) showPeek(a);
       else { current = null; peek.classList.remove('is-on'); }
+      linkHl(a && a.dataset.e360xG);
     });
     box.addEventListener('mouseleave', function () {
-      mx = null; current = null; schedule();
+      mx = null; current = null; schedule(); linkHl('');
       peek.classList.remove('is-on');
     });
     // Màn hình cảm ứng (tablet): chạm giữ rồi trượt ngón tay dọc dãy số -> phóng to + xem nhanh như rê chuột;

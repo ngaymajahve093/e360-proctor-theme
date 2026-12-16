@@ -1336,7 +1336,10 @@ html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm] {
 html.e360x-on:not(#e360x) #number-pc-container a.circle[data-e360x-nm]::before {
   content: attr(data-e360x-nm); font-size: 12.5px; font-weight: 700; line-height: 1; white-space: nowrap;
 }
-html.e360x-on:not(#e360x) .content-header-big > #number-pc-container.e360x-haslinks { padding-bottom: 40px !important; }
 #e360x-dock-links { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; z-index: 1; }
 #e360x-dock-links text { font: 600 10.5px/1 -apple-system, "Segoe UI", system-ui, sans-serif; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 html:not(.e360x-on) #e360x-dock-links { display: none; }
+#e360x-dock-links g { transition: opacity .15s; }
+#e360x-dock-links.has-hl g:not(.is-hl) { opacity: .12; }
+#e360x-dock-links g.is-hl path { stroke-width: 3.5; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-mate { box-shadow: 0 0 0 3px var(--grp-c, #8e8e93) !important; }
