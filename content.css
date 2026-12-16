@@ -1358,3 +1358,9 @@ html.e360x-on:not(#e360x) .e360x-ms:empty::before { content: "\200b"; }
 /* Số trong bảng điểm danh cùng bề rộng -> N/A/8.50 không đẩy chữ */
 html.e360x-on:not(#e360x) #checkInTable [id^="scoreWrap_"], html.e360x-on:not(#e360x) #checkInTable [id^="signWrap_"] { font-variant-numeric: tabular-nums; }
 
+
+/* Điểm thấp (<5): tên SV đỏ */
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-low > td:nth-child(4),
+html.e360x-on:not(#e360x) #checkInTable > tbody > tr.e360x-low > td:nth-child(4) * { color: #d70015 !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-low { background: #fff !important; }
+html.e360x-on:not(#e360x) #number-pc-container a.circle.e360x-low[data-e360x-nm]::before { color: #d70015 !important; }

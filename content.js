@@ -2439,6 +2439,7 @@
       if (tr.children.length < 3) return;
       var st = mineState(tr), sw = tr.querySelector('[id^="scoreWrap_"]');
       if (tr.dataset.e360xMs !== st) { if (st) tr.dataset.e360xMs = st; else delete tr.dataset.e360xMs; }
+      tr.classList.toggle('e360x-low', lowScore(tr, st));
       if (!sw) return;
       var host = sw.closest('td') || sw.parentNode, b = host.querySelector('.e360x-ms');
       var my = MY[rowScoreId(tr)], txt = MS_TXT[st] || '';
@@ -2449,7 +2450,24 @@
       var full = txt + (typeof my === 'number' ? ' · bạn ' + my.toFixed(1) : '');
       if (b.textContent !== full) b.textContent = full;
     });
+    lowSync();
     afUpdate();
+  }
+  // Điểm thấp (<5): 1 GT nhập thì ×2, đủ 2 GT thì lấy điểm chung -> tên SV (bảng + dãy máy) tô đỏ
+  function lowScore(tr, st) {
+    if (st !== 'me' && st !== 'other' && st !== 'both') return false;
+    var sw = tr.querySelector('[id^="scoreWrap_"]'), t = sw ? (sw.textContent || '').trim() : '';
+    var out = parseFloat(t.replace(/^[^\d-]*/, '').replace(',', '.'));
+    if (isNaN(out) || out <= 0) return false;
+    return (st === 'both' ? out : out * 2) < 5 - 1e-9;
+  }
+  function lowSync() {
+    var box = document.getElementById('number-pc-container'); if (!box) return;
+    box.querySelectorAll('a.circle').forEach(function (a) {
+      var n = parseInt((a.getAttribute('data-no') || a.textContent).trim(), 10), tr = isNaN(n) ? null : rowForPc(n);
+      var low = !!tr && tr.classList.contains('e360x-low');
+      if (a.classList.contains('e360x-low') !== low) a.classList.toggle('e360x-low', low);
+    });
   }
   // ===== Auto fill (chỉ GT2): GT1 đã nhập mà mình chưa -> điền điểm = điểm chung × 2 vào mọi cột điểm rồi lưu (qua trang Nhập điểm, bằng nút Lưu của trang) =====
   var afBusy = false;
