@@ -2151,6 +2151,21 @@
       if (m && /thành công/i.test(m.textContent || '')) savedOk = true;
       maybeFinish();
     }, true);
+    // Nhập ô điểm đầu tiên rồi nhấn Tab: các ô điểm còn lại (đang trống hoặc do lần chép trước điền) nhận cùng điểm đó
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || e.shiftKey || e.ctrlKey || e.altKey) return;
+      var ins = [].slice.call(document.querySelectorAll('.score-input'));
+      if (ins.length < 2 || e.target !== ins[0]) return;
+      var v = String(ins[0].value || '').trim(); if (!v) return;
+      ins.slice(1).forEach(function (x) {
+        if (x.disabled || x.readOnly) return;
+        var cur = String(x.value || '').trim();
+        if (cur && x.dataset.e360xAuto !== cur) return;   // ô đã tự nhập tay: giữ nguyên
+        if (cur === v) return;
+        x.value = v; x.dataset.e360xAuto = v;
+        ['input', 'keyup', 'change'].forEach(function (t) { x.dispatchEvent(new Event(t, { bubbles: true })); });
+      });
+    }, true);
     window.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || visibleModals().length) return; // hộp thông báo: setupModalKeys lo
       if (e.altKey && !e.ctrlKey && !e.shiftKey) {
