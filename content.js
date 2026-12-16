@@ -220,6 +220,11 @@
   }, { passive: true });
 
   // Ghi thuộc tính chỉ khi giá trị khác (setAttribute cùng giá trị vẫn tạo thay đổi DOM -> kích hoạt các bộ quan sát lặp lại)
+  // Biểu tượng tab: logo FPT (trang e360 không có favicon)
+  function setFavicon() {
+    if (window !== window.top || !document.head || document.querySelector('link[rel~=icon]')) return;
+    try { var l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/png'; l.href = chrome.runtime.getURL('favicon.png'); document.head.appendChild(l); } catch (e) { }
+  }
   function setA(el, k, v) { if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
   function isOn() { return localStorage.getItem(KEY) !== '1'; }
   function apply() { root.classList.toggle('e360x-on', isOn()); updateBtn(); }
@@ -2692,6 +2697,7 @@
     window.addEventListener('load', retryBrokenNow);
     if (EMBED) return; // trong panel: chỉ cần CSS
     hookInputScore();
+    setFavicon();
     if (document.getElementById('checkInTable') || /\/proctor\/checkin/i.test(location.pathname)) { if (window === window.top) setTimeout(function () { try { warmStart(); } catch (e) { } }, 1500); }
     document.addEventListener('change', function (e) {
       if (e.target && e.target.type === 'radio') {
