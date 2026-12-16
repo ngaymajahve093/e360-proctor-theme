@@ -2180,6 +2180,14 @@
         tip.push(sg ? 'Đã ký' : sc ? 'Đã có điểm' : 'Chưa có điểm');
       }
       if (a.dataset.e360xAtt !== att) a.dataset.e360xAtt = att;
+      // Dãy máy (trang cập nhật ~10 giây) đã báo ký mà ô "Ký:" của dòng còn N/A -> bấm 🔄 Ký của dòng đó để lấy ngay (chỉ đọc)
+      if (tr && !sg) {
+        var km = (a.getAttribute('data-title') || '').match(/Ký\s*(\d+)\s*\//);
+        if (km && +km[1] > 0) {
+          var rs = tr.querySelector('[onclick*="RefreshSign("]'), now = Date.now();
+          if (rs && now - (+tr.dataset.e360xRs || 0) > 20000) { tr.dataset.e360xRs = now; rs.click(); }
+        }
+      }
       a.classList.toggle('e360x-sc', sc && !sg);
       a.classList.toggle('e360x-sg', sg);
       a.setAttribute('aria-label', 'Máy ' + n + (tip.length ? ': ' + tip.join(', ') : ''));
@@ -2520,6 +2528,8 @@
     });
     var dmT = 0;
     new MutationObserver(function () { items = []; clearTimeout(dmT); dmT = setTimeout(dockMarks, 60); }).observe(box, { childList: true });
+    // trang chỉ đổi thuộc tính ô (số bài ký trong data-title) -> cập nhật lại ngay
+    new MutationObserver(function () { clearTimeout(dmT); dmT = setTimeout(dockMarks, 60); }).observe(box, { subtree: true, attributes: true, attributeFilter: ['data-title'] });
     window.addEventListener('resize', function () { clearTimeout(dmT); dmT = setTimeout(dockLinks, 120); });
   }
 
