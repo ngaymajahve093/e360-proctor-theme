@@ -427,6 +427,7 @@
     frame.addEventListener('load', function () {
       if (frame.getAttribute('src') && frame.getAttribute('src') !== 'about:blank') {
         panel.classList.remove('is-loading');
+        if (!panel.classList.contains('is-open')) return;
         // Đặt con trỏ vào ô điểm đầu tiên còn trống để gõ ngay (phím tắt hoạt động trong khung này)
         try {
           var d = frame.contentDocument, inputs = d.querySelectorAll('.score-input'), target = inputs[0];
@@ -436,6 +437,34 @@
         } catch (err) { /* khác nguồn: bỏ qua */ }
       }
     });
+  }
+  // Phần cố định của trang Nhập điểm (CSS, script, ảnh): ghi nhớ danh sách, nạp sẵn vào bộ nhớ đệm lúc rảnh -> mở panel chỉ còn tải phần dữ liệu
+  var WARM_KEY = 'e360x-warm-assets', warmDone = false;
+  function warmFetch(list) {
+    var i = 0;
+    (function next() {
+      if (i >= list.length) return;
+      var u = list[i++];
+      fetch(u, { credentials: 'include' }).catch(function () { }).then(function () { setTimeout(next, 60); });
+    })();
+  }
+  function warmAssets(html) {
+    if (warmDone) return; warmDone = true;
+    var list = [];
+    try {
+      var d = new DOMParser().parseFromString(html, 'text/html'), seen = {};
+      d.querySelectorAll('link[rel=stylesheet][href], script[src], link[rel~=icon][href]').forEach(function (e) {
+        var u = e.getAttribute('href') || e.getAttribute('src'); if (!u || /^(data|blob):/.test(u)) return;
+        try { var a = new URL(u, location.origin); if (a.origin === location.origin && !seen[a.href]) { seen[a.href] = 1; list.push(a.pathname + a.search); } } catch (e2) { }
+      });
+      if (list.length) localStorage.setItem(WARM_KEY, JSON.stringify(list));
+    } catch (e) { }
+    if (list.length) warmFetch(list);
+  }
+  function warmStart() {
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(WARM_KEY) || 'null'); } catch (e) { }
+    if (saved && saved.length) { warmDone = true; warmFetch(saved); }   // đã biết danh sách từ lần trước: nạp luôn, không chờ
+    if (!panel) buildPanel();   // dựng sẵn khung panel (ẩn)
   }
   function openPanel(id, tr) {
     if (!panel) buildPanel();
@@ -459,12 +488,10 @@
     panelPts(tr);
     panel.querySelector('.e360x-panel-newtab').href = url;
     panel.classList.add('is-loading');
-    frame.src = 'about:blank';
-    // Trượt panel trước, tải trang nhập điểm sau khi trượt xong để hiệu ứng không bị giật
+    // Khung đã dựng sẵn từ lúc tải trang: mở ngay và tải trang nhập điểm song song với hiệu ứng trượt (thư viện/CSS đã nằm sẵn trong bộ nhớ đệm)
     void panel.offsetWidth;
     panel.classList.add('is-open');
-    clearTimeout(openPanel.t);
-    openPanel.t = setTimeout(function () { if (panel.classList.contains('is-open')) frame.src = url; }, 260);
+    frame.src = url;
     document.documentElement.classList.add('e360x-panel-open');
   }
   // Điểm khen/chê của SV (từ phần nhận xét nộp bài) hiện trên cửa sổ Nhập điểm để tham khảo
@@ -2378,7 +2405,7 @@
     var id = myQ.shift(); myBusy = true;
     fetch('/Proctor/InputScore?sssID=' + encodeURIComponent(id), { credentials: 'include' })
       .then(function (r) { return r.ok ? r.text() : ''; })
-      .then(function (h) { MY[id] = h ? myParse(h) : 'x'; }, function () { MY[id] = 'x'; })
+      .then(function (h) { if (h) warmAssets(h); MY[id] = h ? myParse(h) : 'x'; }, function () { MY[id] = 'x'; })
       .then(function () { myBusy = false; mineApply(); rowFilter(); setTimeout(myNext, 150); });
   }
   function myLoad(id, force) {
@@ -2665,6 +2692,7 @@
     window.addEventListener('load', retryBrokenNow);
     if (EMBED) return; // trong panel: chỉ cần CSS
     hookInputScore();
+    if (document.getElementById('checkInTable') || /\/proctor\/checkin/i.test(location.pathname)) { if (window === window.top) (window.requestIdleCallback || setTimeout)(warmStart, 1200); }
     document.addEventListener('change', function (e) {
       if (e.target && e.target.type === 'radio') {
         var tr = e.target.closest('#checkInTable tbody tr');
