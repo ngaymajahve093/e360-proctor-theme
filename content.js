@@ -1017,6 +1017,8 @@
     nsCompose(w);
     if (save && orig && orig.value !== before) { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); }
   }
+  var grpLoadT = 0, grpUserT = 0;
+  ['pointerdown', 'keydown', 'drop', 'dragend'].forEach(function (ev) { document.addEventListener(ev, function () { grpUserT = Date.now(); }, true); });
   function grpSchedule(anim) { clearTimeout(grpTimer); grpTimer = setTimeout(function () { grpApply(!!anim); }, 300); }
   // Điểm ASM của dòng: số > 0 là đã có điểm (N/A hoặc 0 là chưa)
   // SV đã ký: ô "Ký:" có nội dung khác N/A / chưa ký
@@ -1052,6 +1054,10 @@
     dockMarks();
     var same = seq.every(function (tr, i) { return rows[i] === tr; });
     if (same) return false;
+    // Không tự dời dòng khi dữ liệu cập nhật ngầm (màn hình không nhảy): chỉ xếp lại lúc mới tải trang (F5) hoặc ngay sau thao tác của người dùng
+    var now = Date.now();
+    if (!grpLoadT) grpLoadT = now;
+    if (now - grpLoadT > 6000 && now - grpUserT > 3000) return false;
     var first = animate ? seq.map(function (tr) { return tr.getBoundingClientRect().top; }) : null;
     var sx = window.scrollX, sy = window.scrollY;
     root.style.overflowAnchor = 'none';   // trình duyệt không tự cuộn theo dòng vừa dời
@@ -1522,8 +1528,10 @@
     var m = nsGroupMissing(w);
     b.hidden = !m.n;
     if (m.n) {
-      b.textContent = '⇄ Lấy điểm từ ' + (/^nh[oó]m/i.test(m.g) ? '' : 'nhóm ') + m.g + ' (+' + m.n + ' ý)';
-      b.title = m.pos.concat(m.neg).map(function (x) { return x.t + ' (' + nsFmt(x.p) + 'đ)'; }).join('\n');
+      var bt = '⇄ Lấy điểm từ ' + (/^nh[oó]m/i.test(m.g) ? '' : 'nhóm ') + m.g + ' (+' + m.n + ' ý)';
+      var tt = m.pos.concat(m.neg).map(function (x) { return x.t + ' (' + nsFmt(x.p) + 'đ)'; }).join('\n');
+      if (b.textContent !== bt) b.textContent = bt;
+      if (b.title !== tt) b.title = tt;
     }
   }
   function nsSyncApply(w) {
