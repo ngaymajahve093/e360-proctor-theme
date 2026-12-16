@@ -2446,6 +2446,84 @@
       var full = txt + (typeof my === 'number' ? ' · bạn ' + my.toFixed(1) : '');
       if (b.textContent !== full) b.textContent = full;
     });
+    afUpdate();
+  }
+  // ===== Auto fill (chỉ GT2): GT1 đã nhập mà mình chưa -> điền điểm = điểm chung × 2 vào mọi cột điểm rồi lưu (qua trang Nhập điểm, bằng nút Lưu của trang) =====
+  var afBusy = false;
+  function amGT2() {
+    var info = document.querySelector('.checkin-window-info'); if (!info || !GT || !GT.me) return false;
+    var m = info.textContent.replace(/\s+/g, ' ').trim().split('|')[0].trim().split('.');
+    if (m.length < 4) return false;
+    var p = gtFind(m[0], m[1], m[2], m.slice(3).join('.'));
+    return !!p && p[1] === GT.me;
+  }
+  function afTargets() {
+    var out = [];
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) {
+      if (tr.children.length < 3 || mineState(tr) !== 'other') return;
+      var sw = tr.querySelector('[id^="scoreWrap_"]'), t = sw ? (sw.textContent || '').trim() : '';
+      var v = Math.round(parseFloat(t.replace(/^[^\d-]*/, '').replace(',', '.')) * 20) / 10;
+      if (v > 0 && v <= 10) out.push({ id: rowScoreId(tr), v: v, tr: tr });
+    });
+    return out;
+  }
+  function afUpdate() {
+    var b = document.getElementById('e360x-af'); if (!b) return;
+    var show = amGT2(), n = show ? afTargets().length : 0;
+    if (b.hidden === show) b.hidden = !show;
+    var t = afBusy ? b.textContent : 'Auto fill' + (n ? ' (' + n + ')' : '');
+    if (b.textContent !== t) b.textContent = t;
+    if (b.disabled !== (afBusy || !n)) b.disabled = afBusy || !n;
+  }
+  // Điền + lưu 1 SV trong iframe ẩn; resolve true/false
+  function afOne(job) {
+    return new Promise(function (res) {
+      var f = document.createElement('iframe'), done = false, t0 = Date.now(), saved = false, clicked = false, iv = 0;
+      f.name = 'e360x-auto'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1100px;height:800px;border:0;visibility:hidden';
+      function end(ok) { if (done) return; done = true; clearInterval(iv); setTimeout(function () { f.remove(); }, 50); res(ok); }
+      function vis(d) { return [].filter.call(d.querySelectorAll('.modal'), function (m) { return m.classList.contains('in') || (m.style.display && m.style.display !== 'none' && m.offsetParent !== null); }); }
+      f.addEventListener('load', function () {
+        var d; try { d = f.contentDocument; } catch (e) { return end(false); }
+        var ins = [].filter.call(d.querySelectorAll('.score-input'), function (x) { return !x.disabled && !x.readOnly; });
+        var save = d.querySelector('[onclick*="SaveAllScore"]');
+        if (!ins.length || !save) return end(false);
+        ins.forEach(function (x) {
+          x.value = String(job.v);
+          ['input', 'keyup', 'change'].forEach(function (t) { x.dispatchEvent(new f.contentWindow.Event(t, { bubbles: true })); });
+        });
+        if (d.activeElement && d.activeElement.blur) d.activeElement.blur();
+        setTimeout(function () { clicked = true; save.click(); }, 150);
+        iv = setInterval(function () {
+          if (Date.now() - t0 > 20000) return end(false);
+          if (!clicked) return;
+          var ms = vis(d);
+          if (!ms.length) { if (saved) end(true); return; }
+          var txt = ms.map(function (m) { return m.textContent || ''; }).join(' ');
+          var btn = ms[ms.length - 1].querySelector('[data-role=ok]') || ms[ms.length - 1].querySelector('[data-role=close], [data-dismiss=modal]');
+          if (/thành công/i.test(txt)) saved = true;
+          else if (/lỗi|thất bại|không thể|không hợp lệ/i.test(txt) && !/xác nhận|bạn có chắc/i.test(txt)) { if (btn) btn.click(); return end(false); }
+          if (btn) btn.click();
+        }, 300);
+      });
+      f.src = '/Proctor/InputScore?sssID=' + encodeURIComponent(job.id);
+      document.body.appendChild(f);
+    });
+  }
+  function afRun() {
+    if (afBusy || !amGT2()) return;
+    var jobs = afTargets(), b = document.getElementById('e360x-af'); if (!jobs.length || !b) return;
+    if (!confirm('Auto fill: điền điểm (= điểm GT1 hiện có) cho ' + jobs.length + ' sinh viên GT2 chưa nhập và LƯU lên hệ thống?\nVí dụ: ' + jobs[0].v.toFixed(1) + ' điểm cho mọi cột điểm.')) return;
+    afBusy = true; b.disabled = true;
+    var ok = 0, bad = 0, i = 0;
+    (function next() {
+      if (i >= jobs.length) {
+        afBusy = false; b.textContent = 'Xong: ' + ok + ' lưu' + (bad ? ', ' + bad + ' lỗi' : '');
+        jobs.forEach(function (j) { myLoad(j.id, true); });
+        setTimeout(afUpdate, 4000); return;
+      }
+      var j = jobs[i++]; b.textContent = 'Đang lưu ' + i + '/' + jobs.length + '…';
+      afOne(j).then(function (r) { if (r) ok++; else bad++; setTimeout(next, 250); });
+    })();
   }
   // ===== Lọc nhanh SV (thay ô lọc trạng thái của trang): có mặt/vắng, có điểm/chưa, đã ký/chưa; vẫn giữ các lựa chọn gốc (nộp bài) =====
   var FLT_KEY = 'e360x-flt';
@@ -2476,6 +2554,10 @@
     if (extra.length) h += '<optgroup label="Nộp bài (lọc của trang)">' + extra.map(function (o) { return '<option value="o:' + escH(o.value) + '">' + escH(o.text.trim()) + '</option>'; }).join('') + '</optgroup>';
     sel.innerHTML = h;
     org.insertAdjacentElement('afterend', sel); org.classList.add('e360x-hidden-org');
+    var af = document.createElement('button'); af.type = 'button'; af.id = 'e360x-af'; af.className = 'e360x-af'; af.hidden = true; af.textContent = 'Auto fill';
+    af.title = 'GT2: GT1 đã nhập điểm mà bạn chưa nhập -> điền điểm GT1 (điểm chung × 2) vào các cột điểm và lưu';
+    af.addEventListener('click', afRun);
+    sel.insertAdjacentElement('afterend', af);
     var saved = sessionStorage.getItem(FLT_KEY) || '';
     if (org.value && [].some.call(sel.options, function (o) { return o.value === 'o:' + org.value; })) saved = 'o:' + org.value;
     if ([].some.call(sel.options, function (o) { return o.value === saved; })) sel.value = saved;
