@@ -1951,6 +1951,13 @@
         }
         var jt = d.querySelector('.pk-it.is-join');
         if (jt) { jt.classList.remove('is-join'); commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
+        else if (li.dataset.g) {   // kéo 1 người ra xa nhóm (không còn đứng cạnh thành viên nào) -> ra khỏi nhóm
+          var g0 = li.dataset.g, pv = li.previousElementSibling, nx = li.nextElementSibling;
+          if (!(pv && pv.dataset.g === g0) && !(nx && nx.dataset.g === g0)) {
+            var s0 = byCode[li.dataset.c];
+            if (s0 && grpAssign(s0.tr, '')) flashTip(s0.name + ' đã ra khỏi ' + g0);
+          }
+        }
         commit();
       });
     }
