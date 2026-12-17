@@ -1884,6 +1884,16 @@
       var att = tr.querySelector('.e360x-opt.is-on[data-k]:not([data-k=note]):not([data-k=clear])');
       out.push({ tr: tr, code: code, pc: pc, name: name, src: src, att: att ? att.dataset.k : '' });
       var me = out[out.length - 1]; me.asm = asmOf(tr); me.signed = grpSigned(tr); me.scored = me.asm > 0;
+      // Trang có thể dựng lại cả bảng khi đang mở hộp này (dòng cũ bị gỡ khỏi trang): luôn trỏ về dòng đang có của SV đó
+      (function (cur, code) {
+        Object.defineProperty(me, 'tr', { enumerable: true, get: function () {
+          if (!cur.isConnected) {
+            var t = [].filter.call(document.querySelectorAll('#checkInTable > tbody > tr'), function (r) { return grpCode(r) === code; })[0];
+            if (t) cur = t;
+          }
+          return cur;
+        } });
+      })(tr, code);
     });
     return out;
   }
