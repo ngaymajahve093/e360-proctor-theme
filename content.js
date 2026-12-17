@@ -1059,6 +1059,7 @@
   function grpNextName() {
     var used = {};
     document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) { var i = tr.querySelector('input.e360x-grp'); [(tr.dataset.e360xGrp || ''), i ? i.value : ''].forEach(function (v) { var m = String(v).trim().match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; }); });
+    var st = grpLoad(); Object.keys(st).forEach(function (c) { var m = String(st[c].g || '').trim().match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; });
     for (var n = 1; ; n++) if (!used[n]) return 'Nhóm ' + n;
   }
   // Lần đầu dựng trang (mỗi lần tải lại) trên máy GT1: nhóm của GT1 khác hệ thống -> lấy nhóm GT1 làm chung, lưu lên để GT2 đồng bộ theo.
@@ -2052,6 +2053,7 @@
           commit(); return;
         }
         var jt = joinReady; joinReady = null;
+        dbg({ ev: 'dragend', src: li.dataset.c, gs: li.dataset.g || '', jt: jt ? jt.dataset.c : '', gjt: jt ? (jt.dataset.g || '') : '', x: ev.clientX, y: ev.clientY, state: dbgState() });
         d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
         if (jt && (jt === li || !jt.isConnected)) jt = null;
         if (jt) { var jr = jt.getBoundingClientRect(); if (ev.clientX < jr.left || ev.clientX > jr.right || ev.clientY < jr.top || ev.clientY > jr.bottom) { jt.classList.remove('is-join'); jt = null; } }
@@ -2120,9 +2122,19 @@
       });
     }
     // Ghép SV a vào nhóm của SV b; b chưa có nhóm thì tạo nhóm mới "Nhóm N" cho cả 2
+    function dbg(o) {
+      try {
+        var L = JSON.parse(localStorage.getItem('e360x-dbg') || '[]'); o.at = new Date().toISOString().slice(11, 23); L.push(o);
+        localStorage.setItem('e360x-dbg', JSON.stringify(L.slice(-40)));
+      } catch (x) { }
+    }
+    function dbgState() { return all.map(function (s) { return s.code + ':' + (gOf(s) || '-'); }).join(' '); }
     function joinGroup(a, b) {
       var sa = byCode[a], sb = byCode[b]; if (!sa || !sb || a === b) return;
       var g = gOf(sb) || grpNextName();
+      dbg({ ev: 'join', a: a, b: b, ga: gOf(sa), gb: gOf(sb), g: g, before: dbgState() });
+      setTimeout(function () { dbg({ ev: 'join+1s', g: g, state: dbgState() }); }, 1000);
+      setTimeout(function () { dbg({ ev: 'join+6s', g: g, state: dbgState() }); }, 6000);
       if (!gOf(sb) && !grpAssign(sb.tr, g)) { flashTip('GT1 đã chia nhóm cho ' + sb.name); return; }
       if (!grpAssign(sa.tr, g)) { flashTip('GT1 đã chia nhóm cho ' + sa.name); return; }
       // Người được kéo vào đứng ngay sau thành viên cuối của nhóm, cùng danh sách với nhóm
