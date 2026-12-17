@@ -1058,7 +1058,7 @@
   // Tên nhóm mới: "Nhóm N" với N nhỏ nhất chưa dùng trong lớp
   function grpNextName() {
     var used = {};
-    document.querySelectorAll('#checkInTable > tbody > tr[data-e360x-grp]').forEach(function (tr) { var m = (tr.dataset.e360xGrp || '').match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; });
+    document.querySelectorAll('#checkInTable > tbody > tr').forEach(function (tr) { var i = tr.querySelector('input.e360x-grp'); [(tr.dataset.e360xGrp || ''), i ? i.value : ''].forEach(function (v) { var m = String(v).trim().match(/^Nh[oó]m\s*(\d+)$/i); if (m) used[+m[1]] = 1; }); });
     for (var n = 1; ; n++) if (!used[n]) return 'Nhóm ' + n;
   }
   // Lần đầu dựng trang (mỗi lần tải lại) trên máy GT1: nhóm của GT1 khác hệ thống -> lấy nhóm GT1 làm chung, lưu lên để GT2 đồng bộ theo.
@@ -2033,11 +2033,11 @@
       counts();
     }
     // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
-    var drag = null, joinCand = null, joinT = 0, joinX = 0, joinY = 0, moveT = 0;
+    var drag = null, joinCand = null, joinT = 0, joinX = 0, joinY = 0, moveT = 0, joinReady = null;
     function bindDrag(li, handle) {
       handle.addEventListener('mousedown', function () { li.draggable = true; delete li.dataset.gdrag; });
       li.addEventListener('dragstart', function (e) {
-        drag = li; joinCand = null; li.classList.add('is-drag');
+        drag = li; joinCand = null; joinReady = null; li.classList.add('is-drag');
         if (li.dataset.gdrag) d.querySelectorAll('.pk-it[data-g="' + li.dataset.g.replace(/"/g, '\\"') + '"]').forEach(function (x) { x.classList.add('is-drag', 'is-gdrag'); });
         e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.c); } catch (x) {}
       });
@@ -2051,9 +2051,11 @@
           d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
           commit(); return;
         }
-        var jt = d.querySelector('.pk-it.is-join');
+        var jt = joinReady; joinReady = null;
+        d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
+        if (jt && (jt === li || !jt.isConnected)) jt = null;
         if (jt) { var jr = jt.getBoundingClientRect(); if (ev.clientX < jr.left || ev.clientX > jr.right || ev.clientY < jr.top || ev.clientY > jr.bottom) { jt.classList.remove('is-join'); jt = null; } }
-        if (jt) { jt.classList.remove('is-join'); commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
+        if (jt) { commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
         else if (li.dataset.g) {   // kéo 1 người ra xa nhóm (không còn đứng cạnh thành viên nào) -> ra khỏi nhóm
           var g0 = li.dataset.g, pv = li.previousElementSibling, nx = li.nextElementSibling;
           if (!(pv && pv.dataset.g === g0) && !(nx && nx.dataset.g === g0)) {
@@ -2077,10 +2079,11 @@
           if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
         }
         // Chỉ ghép nhóm khi giữ chuột trên SV đó ~0,6 giây (lướt qua khi đang xếp thứ tự thì không ghép)
-        // phải giữ yên chuột (không di chuyển >6px) ~0,9 giây trên cùng 1 SV mới ghép
+        // phải giữ yên chuột (không di chuyển >6px) ~0,6 giây trên cùng 1 SV mới ghép
         if (join !== joinCand || Math.abs(e.clientX - joinX) > 6 || Math.abs(e.clientY - joinY) > 6) { joinCand = join; joinT = Date.now(); joinX = e.clientX; joinY = e.clientY; }
-        var joinOn = join && Date.now() - joinT > 900;
+        var joinOn = join && Date.now() - joinT > 600;
         d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join || !joinOn) x.classList.remove('is-join'); });
+        joinReady = joinOn ? join : null;   // đích ghép chỉ tính khi đã giữ đủ lâu ĐÚNG trên SV đó
         if (join) { if (joinOn) join.classList.add('is-join'); return; }
         if (Date.now() - moveT < 90) return;   // chống rung khi vừa đổi chỗ
         if (before ? drag.nextSibling !== before : ul.lastElementChild !== drag) {
@@ -2090,7 +2093,7 @@
       });
       ul.addEventListener('dragleave', function (e) {
         if (e.relatedTarget && ul.contains(e.relatedTarget)) return;
-        joinCand = null; d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
+        joinCand = null; joinReady = null; d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
       });
       ul.addEventListener('drop', function (e) { e.preventDefault(); });
     });
