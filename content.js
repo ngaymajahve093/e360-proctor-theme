@@ -1028,8 +1028,18 @@
     grpSchedule();
   }
   // Nhóm đọc từ ô nhận xét đã lưu trên hệ thống (GT kia đặt) -> áp vào ô Nhóm của dòng
+  function grpDbg(o) {
+    try { var L = JSON.parse(localStorage.getItem('e360x-dbg') || '[]'); o.at = new Date().toISOString().slice(11, 23); L.push(o); localStorage.setItem('e360x-dbg', JSON.stringify(L.slice(-40))); } catch (x) { }
+  }
+  // Nhóm vừa đặt ở máy này: 25 giây tới không để ghi chú cũ từ hệ thống (chưa kịp lưu xong) ghi đè lại
+  function grpPend(tr, g) { tr.e360xPend = { g: g || '', t: Date.now() }; }
   function grpFromNote(tr, g) {
     var code = grpCode(tr); if (!code) return;
+    var P = tr.e360xPend;
+    if (P && Date.now() - P.t < 25000) {
+      if (P.g === (g || '')) tr.e360xPend = null;
+      else { grpDbg({ ev: 'note-ignored', code: code, note: g, mine: P.g }); return; }
+    }
     var inp = tr.querySelector('input.e360x-grp');
     if (inp && document.activeElement === inp) return;
     if ((tr.dataset.e360xGrp || '') === g && (!inp || inp.value === g)) return;
@@ -1041,6 +1051,7 @@
     var lk = grpLock(tr); if (lk !== null && lk !== g) return false;
     var old = (tr.dataset.e360xGrp || '').trim();
     var inp = tr.querySelector('input.e360x-grp'); if (inp) inp.value = g;
+    grpPend(tr, g); grpUserT = Date.now();
     grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true); grpSchedule(true);
     if (old && old !== g) grpPrune(old);
     return true;
@@ -1174,7 +1185,7 @@
       var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
       if (lk !== null && lk !== g) { t.value = lk; t.title = 'GT1 đã chia nhóm cho SV này: ' + (lk || '(không nhóm)'); t.classList.add('is-locked'); setTimeout(function () { t.classList.remove('is-locked'); }, 1500); return; }
       var old0 = (tr.dataset.e360xGrp || '').trim();
-      t.value = g; grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
+      t.value = g; grpPend(tr, g); grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
       if (old0 && old0 !== g) grpPrune(old0);
       t.classList.add('is-wait');
       setTimeout(function () {
@@ -1187,7 +1198,7 @@
       var tr = t.closest('tr'), g = t.value.trim(), lk = grpLock(tr);
       if (lk !== null && lk !== g) { t.value = lk; return; }
       var old1 = (tr.dataset.e360xGrp || '').trim();
-      grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
+      grpPend(tr, g); grpSet(grpCode(tr), g); grpPaint(tr, g); grpToNote(tr, true);
       if (old1 && old1 !== g) grpPrune(old1);   // rời ô / chọn từ danh sách: cũng tự lưu để đồng bộ
     }, true);
   }
@@ -2150,7 +2161,9 @@
       tp.textContent = t; tp.classList.add('is-msg');
       clearTimeout(flashTip.t); flashTip.t = setTimeout(function () { tp.textContent = tp.dataset.o; tp.classList.remove('is-msg'); }, 2500);
     }
+    function applyMain() { grpUserT = Date.now(); grpSchedule(true); }
     function commit() {
+      applyMain();
       if (commit.skip) { commit.skip = false; save(); render(); return; }   // vừa ghép nhóm: thứ tự đã sửa trong joinGroup
       store.list = [].map.call(ordEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
       var poolCodes = [].map.call(poolEl.querySelectorAll('.pk-it'), function (li) { return li.dataset.c; });
@@ -2180,7 +2193,7 @@
       })();
     }
     function goRow(s) { close(); s.tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); flashRowAfterScroll(s.tr); }
-    function close() { document.removeEventListener('keydown', onKey, true); d.remove(); }
+    function close() { document.removeEventListener('keydown', onKey, true); d.remove(); applyMain(); }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(); }
       else if (e.key === ' ' && !(e.target && /INPUT|BUTTON/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); spin(); }
