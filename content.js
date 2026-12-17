@@ -1093,12 +1093,22 @@
     return null;   // không khoá: 2 giám thị đều sửa được
   }
   // Đổi nhóm -> ghi lại dòng "Nhóm: ..." vào ô nhận xét; save=true thì bấm Lưu của dòng đó
+  var grpSaveQ = [], grpSaveBusy = false;
+  function grpSaveEnq(fn) { grpSaveQ.push(fn); if (!grpSaveBusy) grpSaveRun(); }
+  function grpSaveRun() {
+    var fn = grpSaveQ.shift(); if (!fn) { grpSaveBusy = false; return; }
+    grpSaveBusy = true; try { fn(); } catch (e) { }
+    setTimeout(grpSaveRun, 1200);
+  }
   function grpToNote(tr, save) {
     var w = tr.querySelector('.e360x-pn'); if (!w) return;
     var orig = w.previousElementSibling, before = orig && orig.value;
     if (orig && !(tr.dataset.e360xGrp || '').trim()) orig.dataset.e360xGclr = '1';
     nsCompose(w);
-    if (save && orig && orig.value !== before) { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); }
+    if (save && orig && orig.value !== before) {
+      // Trang chỉ xử lý được 1 lệnh lưu một lúc (2 lệnh sát nhau thì lệnh trước bị bỏ) -> xếp hàng, mỗi lệnh cách nhau ~1,2 giây
+      grpSaveEnq(function () { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); });
+    }
   }
   var grpLoadT = 0, grpUserT = 0;
   ['pointerdown', 'keydown', 'drop', 'dragend'].forEach(function (ev) { document.addEventListener(ev, function () { grpUserT = Date.now(); }, true); });
