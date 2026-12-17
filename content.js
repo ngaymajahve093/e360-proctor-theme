@@ -2085,6 +2085,15 @@
         d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join || !joinOn) x.classList.remove('is-join'); });
         joinReady = joinOn ? join : null;   // đích ghép chỉ tính khi đã giữ đủ lâu ĐÚNG trên SV đó
         if (join) { if (joinOn) join.classList.add('is-join'); return; }
+        // Thả vào GIỮA một nhóm khác thì dính về mép nhóm đó (trước thành viên đầu / sau thành viên cuối), không chen vào giữa nhóm
+        if (before && before.dataset.g) {
+          var bi = items.indexOf(before), pv = items[bi - 1], G = before.dataset.g;
+          if (pv && pv.dataset.g === G && drag.dataset.g !== G) {
+            var f = bi, l = bi; while (items[f - 1] && items[f - 1].dataset.g === G) f--; while (items[l + 1] && items[l + 1].dataset.g === G) l++;
+            var gt = items[f].getBoundingClientRect().top, gb = items[l].getBoundingClientRect().bottom;
+            before = e.clientY < (gt + gb) / 2 ? items[f] : (items[l + 1] || null);
+          }
+        }
         if (Date.now() - moveT < 90) return;   // chống rung khi vừa đổi chỗ
         if (before ? drag.nextSibling !== before : ul.lastElementChild !== drag) {
           moveT = Date.now();
@@ -2092,7 +2101,8 @@
         }
       });
       ul.addEventListener('dragleave', function (e) {
-        if (e.relatedTarget && ul.contains(e.relatedTarget)) return;
+        var ur = ul.getBoundingClientRect();   // relatedTarget không đáng tin: chỉ xoá khi con trỏ thật sự ra ngoài danh sách
+        if (e.clientX >= ur.left && e.clientX <= ur.right && e.clientY >= ur.top && e.clientY <= ur.bottom) return;
         joinCand = null; joinReady = null; d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
       });
       ul.addEventListener('drop', function (e) { e.preventDefault(); });
