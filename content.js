@@ -1107,7 +1107,15 @@
     nsCompose(w);
     if (save && orig && orig.value !== before) {
       // Trang chỉ xử lý được 1 lệnh lưu một lúc (2 lệnh sát nhau thì lệnh trước bị bỏ) -> xếp hàng, mỗi lệnh cách nhau ~1,2 giây
-      grpSaveEnq(function () { var sv = tr.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click(); });
+      var code = grpCode(tr);
+      grpSaveEnq(function () {
+        // lúc lưu thật: dùng dòng đang có trên trang và ghi lại dòng "Nhóm:" vào ô nhận xét ngay trước khi bấm Lưu
+        // (trang có thể vừa tải lại ô nhận xét từ hệ thống trong lúc chờ -> mất dòng nhóm)
+        var t = tr.isConnected ? tr : [].filter.call(document.querySelectorAll('#checkInTable > tbody > tr'), function (r) { return grpCode(r) === code; })[0];
+        if (!t) return;
+        var w2 = t.querySelector('.e360x-pn'); if (w2) nsCompose(w2);
+        var sv = t.querySelector('i.fa[onclick*="SaveCheckOut"]'); if (sv) sv.click();
+      });
     }
   }
   var grpLoadT = 0, grpUserT = 0;
