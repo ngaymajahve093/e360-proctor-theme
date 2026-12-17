@@ -2033,7 +2033,7 @@
       counts();
     }
     // Kéo thả: sắp xếp trong từng danh sách và kéo qua lại giữa 2 danh sách
-    var drag = null, joinCand = null, joinT = 0;
+    var drag = null, joinCand = null, joinT = 0, joinX = 0, joinY = 0, moveT = 0;
     function bindDrag(li, handle) {
       handle.addEventListener('mousedown', function () { li.draggable = true; delete li.dataset.gdrag; });
       li.addEventListener('dragstart', function (e) {
@@ -2041,7 +2041,7 @@
         if (li.dataset.gdrag) d.querySelectorAll('.pk-it[data-g="' + li.dataset.g.replace(/"/g, '\\"') + '"]').forEach(function (x) { x.classList.add('is-drag', 'is-gdrag'); });
         e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', li.dataset.c); } catch (x) {}
       });
-      li.addEventListener('dragend', function () {
+      li.addEventListener('dragend', function (ev) {
         li.draggable = false; li.classList.remove('is-drag');
         if (!drag) return; drag = null;
         if (li.dataset.gdrag) {   // kéo cả nhóm: các thành viên còn lại theo ngay sau người đầu
@@ -2052,6 +2052,7 @@
           commit(); return;
         }
         var jt = d.querySelector('.pk-it.is-join');
+        if (jt) { var jr = jt.getBoundingClientRect(); if (ev.clientX < jr.left || ev.clientX > jr.right || ev.clientY < jr.top || ev.clientY > jr.bottom) { jt.classList.remove('is-join'); jt = null; } }
         if (jt) { jt.classList.remove('is-join'); commit.skip = true; joinGroup(li.dataset.c, jt.dataset.c); }
         else if (li.dataset.g) {   // kéo 1 người ra xa nhóm (không còn đứng cạnh thành viên nào) -> ra khỏi nhóm
           var g0 = li.dataset.g, pv = li.previousElementSibling, nx = li.nextElementSibling;
@@ -2072,19 +2073,39 @@
           var r = items[i].getBoundingClientRect();
           // Thả vào giữa 1 SV (và lệch sang phải phần tay kéo) -> ghép nhóm với SV đó
           if (items[i].classList.contains('is-gdrag')) continue;
-          if (!drag.dataset.gdrag && !(drag.dataset.g && items[i].dataset.g === drag.dataset.g) && e.clientY > r.top + r.height * 0.3 && e.clientY < r.bottom - r.height * 0.3 && e.clientX > r.left + 60) { join = items[i]; break; }
+          if (!drag.dataset.gdrag && !(drag.dataset.g && items[i].dataset.g === drag.dataset.g) && e.clientY > r.top + r.height * 0.32 && e.clientY < r.bottom - r.height * 0.32 && e.clientX > r.left + 60) { join = items[i]; break; }
           if (e.clientY < r.top + r.height / 2) { before = items[i]; break; }
         }
         // Chỉ ghép nhóm khi giữ chuột trên SV đó ~0,6 giây (lướt qua khi đang xếp thứ tự thì không ghép)
-        if (join !== joinCand) { joinCand = join; joinT = Date.now(); }
-        var joinOn = join && Date.now() - joinT > 600;
+        // phải giữ yên chuột (không di chuyển >6px) ~0,9 giây trên cùng 1 SV mới ghép
+        if (join !== joinCand || Math.abs(e.clientX - joinX) > 6 || Math.abs(e.clientY - joinY) > 6) { joinCand = join; joinT = Date.now(); joinX = e.clientX; joinY = e.clientY; }
+        var joinOn = join && Date.now() - joinT > 900;
         d.querySelectorAll('.pk-it.is-join').forEach(function (x) { if (x !== join || !joinOn) x.classList.remove('is-join'); });
         if (join) { if (joinOn) join.classList.add('is-join'); return; }
-        if (before) { if (drag.nextSibling !== before) ul.insertBefore(drag, before); }
-        else if (ul.lastElementChild !== drag) ul.appendChild(drag);
+        if (Date.now() - moveT < 90) return;   // chống rung khi vừa đổi chỗ
+        if (before ? drag.nextSibling !== before : ul.lastElementChild !== drag) {
+          moveT = Date.now();
+          flip(ul, function () { if (before) ul.insertBefore(drag, before); else ul.appendChild(drag); });
+        }
+      });
+      ul.addEventListener('dragleave', function (e) {
+        if (e.relatedTarget && ul.contains(e.relatedTarget)) return;
+        joinCand = null; d.querySelectorAll('.pk-it.is-join').forEach(function (x) { x.classList.remove('is-join'); });
       });
       ul.addEventListener('drop', function (e) { e.preventDefault(); });
     });
+    // Đổi chỗ mượt: các dòng trượt về vị trí mới thay vì nhảy
+    function flip(ul, fn) {
+      var its = [].slice.call(ul.querySelectorAll('.pk-it')), t0 = new Map();
+      its.forEach(function (x) { t0.set(x, x.getBoundingClientRect().top); });
+      fn();
+      its.forEach(function (x) {
+        if (x === drag || x.classList.contains('is-gdrag')) return;
+        var dy = t0.get(x) - x.getBoundingClientRect().top; if (!dy) return;
+        x.style.transition = 'none'; x.style.transform = 'translateY(' + dy + 'px)';
+        requestAnimationFrame(function () { requestAnimationFrame(function () { x.style.transition = 'transform .14s ease'; x.style.transform = ''; setTimeout(function () { x.style.transition = ''; }, 180); }); });
+      });
+    }
     // Ghép SV a vào nhóm của SV b; b chưa có nhóm thì tạo nhóm mới "Nhóm N" cho cả 2
     function joinGroup(a, b) {
       var sa = byCode[a], sb = byCode[b]; if (!sa || !sb || a === b) return;
